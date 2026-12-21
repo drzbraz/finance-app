@@ -4,6 +4,7 @@
   "description": "Personal finance app: React frontend, NestJS + MongoDB backend, run locally with Docker Compose.",
   "workspaces": [
     "packages/shared",
+    "packages/mcp",
     "backend",
     "frontend"
   ],
@@ -17,7 +18,7 @@
     "db": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d mongo",
     "dev:backend": "npm run start:dev -w finance-app-backend",
     "dev:frontend": "npm run dev -w finance-app-frontend",
-    "build": "npm run build -w @finance/shared && npm run build -w finance-app-backend -w finance-app-frontend",
+    "build": "npm run build -w @finance/shared && npm run build -w finance-app-backend -w finance-app-frontend -w @finance/mcp",
     "test": "npm test --workspaces",
     "check": "npm run check --workspaces",
     "release": "node scripts/release.mjs",

@@ -90,6 +90,40 @@ All under `/api`; bodies are the types in `packages/shared/src`.
 | `POST years/:year/spreadsheet/export` | the .xlsx; warnings in the `X-Export-Warnings` header |
 | `GET/POST backup` | full backup / restore (v1 and v2 files) |
 
+## Usar com Claude (MCP)
+
+`packages/mcp` is a small stdio MCP server ("financas") that lets Claude Desktop or Claude Code read your finances through the app's tools (`GET /api/tools`). It only proxies to the local API.
+
+```bash
+npm install && npm run build -w @finance/mcp   # builds packages/mcp/dist/index.js
+npm run up                                     # the app must be running whenever Claude uses the tools
+```
+
+Claude Desktop: add this to `claude_desktop_config.json` under `mcpServers` (key `financas`), then restart Claude Desktop.
+
+```json
+{
+  "mcpServers": {
+    "financas": {
+      "command": "node",
+      "args": ["<repo>/packages/mcp/dist/index.js"],
+      "env": { "FINANCE_API": "http://127.0.0.1:8080/api" }
+    }
+  }
+}
+```
+
+Claude Code:
+
+```bash
+claude mcp add financas -e FINANCE_API=http://127.0.0.1:8080/api -- node <repo>/packages/mcp/dist/index.js
+```
+
+Replace `<repo>` with the absolute path of this repository. `FINANCE_API` is optional (that URL is the default); the server refuses to start if its host is not loopback (`127.0.0.1`, `localhost`, `[::1]`).
+
+- The tools are read-only for now (search transactions, totals, bills, budgets, goals, alerts, month report, patrimony projection, settings summary). Tools that change data will be added later and will be marked as destructive.
+- Privacy: what Claude reads through these tools goes to Anthropic via the Claude app you already use. The finance app itself still makes no outside calls, and the MCP server only talks to your own machine.
+
 ## Development
 
 Node 22.12+.
