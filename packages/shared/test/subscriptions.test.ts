@@ -137,4 +137,39 @@ describe('findSubscriptions', () => {
     const txs = [charge(8), charge(9), charge(10), charge(11, 13.99, { date: '2026-11-20' }), charge(11, 14.5, { date: '2026-11-02' })];
     expect(findSubscriptions(txs, none, TODAY).items[0]!.monthly).toBe(13.99);
   });
+
+  describe('priceRise thresholds', () => {
+    const rise = (from: number, to: number) =>
+      findSubscriptions([charge(8, from), charge(9, from), charge(10, from), charge(11, to)], none, TODAY).items[0]!.priceRise;
+    it('needs 5% as well as 1 euro: 5.00 to 5.40 is not a rise', () => expect(rise(5, 5.4)).toBeUndefined());
+    it('needs 1 euro as well as 5%: 50 to 51 is not a rise', () => expect(rise(50, 51)).toBeUndefined());
+    it('exactly at both thresholds counts: 20 to 21', () => expect(rise(20, 21)).toEqual({ from: 20, to: 21 }));
+  });
+
+  it('priceRise compares with the latest charge of an earlier month, not a same-month duplicate', () => {
+    const txs = [charge(8), charge(9), charge(10), charge(11, 12.5, { date: '2026-11-02' }), charge(11, 13.99, { date: '2026-11-20' })];
+    const s = findSubscriptions(txs, none, TODAY).items[0]!;
+    expect(s.duplicateMonth).toBe('2026-11');
+    expect(s.priceRise).toBeUndefined();
+  });
+
+  it('does not list refunds in transactionIds', () => {
+    const refund = charge(11, -5);
+    const s = findSubscriptions([charge(8), charge(9), charge(10), refund], none, TODAY).items[0]!;
+    expect(s.transactionIds).toHaveLength(3);
+    expect(s.transactionIds).not.toContain(refund.id);
+  });
+
+  it('in January the window is the 6 months of last year, and isNew looks at December', () => {
+    const jan = new Date(2027, 0, 10);
+    const old = (m: number) => charge(m, 13.99, { year: 2026, date: `2026-${m}-05` });
+    const three = [old(10), old(11), old(12)];
+    const r = findSubscriptions([...three, charge(1, 13.99, { year: 2027, date: '2027-01-05' })], none, jan);
+    expect(r.items).toHaveLength(1);
+    expect(r.items[0]!.isNew).toBe(true); // at end of December only Oct+Nov were in the window
+    expect(r.items[0]!.transactionIds).toHaveLength(1); // 2027 only
+    expect(findSubscriptions([old(9), ...three], none, jan).items[0]!.isNew).toBe(false);
+    // June is outside the window (Jul-Dec)
+    expect(findSubscriptions([old(6), old(9), old(10)], none, jan).items).toHaveLength(0);
+  });
 });

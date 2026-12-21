@@ -99,11 +99,12 @@ export function findSubscriptions(
 
   const items: Subscription[] = qualify(txs, blocked, today).map((g) => {
     const latest = g.charges[g.charges.length - 1]!;
-    const previous = g.charges[g.charges.length - 2]!;
+    const latestMonth = key(latest.year, latest.month);
+    const previous = g.charges.filter((t) => key(t.year, t.month) < latestMonth).pop();
     const days = g.charges.filter(hasRealDate).map((t) => Number(t.date!.slice(8, 10)));
     const usualDay = days.length ? Math.floor(median(days)) : null;
     const seenNow = g.charges.some((t) => key(t.year, t.month) === current);
-    const risen = latest.amount > previous.amount * 1.05 && latest.amount - previous.amount >= 1;
+    const risen = !!previous && latest.amount - previous.amount >= Math.max(1, previous.amount * 0.05) - 1e-9;
     const sub: Subscription = {
       key: g.key,
       label: latest.description,
@@ -114,12 +115,12 @@ export function findSubscriptions(
       lastSeen: label(key(latest.year, latest.month)),
       months: g.months,
       transactionIds: txs
-        .filter((t) => !t.deleted && t.year === today.getFullYear() && key(t.year, t.month) <= current && isFlexible(t) && descriptionKey(t.description) === g.key)
+        .filter((t) => !t.deleted && t.amount > 0 && t.year === today.getFullYear() && key(t.year, t.month) <= current && isFlexible(t) && descriptionKey(t.description) === g.key)
         .map((t) => t.id),
       stopped: !seenNow && usualDay !== null && today.getDate() > usualDay + 7,
       isNew: !before.has(g.key),
     };
-    if (risen) sub.priceRise = { from: previous.amount, to: latest.amount };
+    if (risen && previous) sub.priceRise = { from: previous.amount, to: latest.amount };
     if (g.duplicateMonth !== undefined) sub.duplicateMonth = label(g.duplicateMonth);
     return sub;
   });
