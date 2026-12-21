@@ -2,7 +2,7 @@ import { TYPE_LABELS } from '@finance/shared';
 import {
   Bar, BarChart, CartesianGrid, Layer, Legend, Line, LineChart, Rectangle, ReferenceLine, ResponsiveContainer, Sankey, Tooltip, XAxis, YAxis,
 } from 'recharts';
-import type { FlowNode, MoneyFlow, PaceDay } from '@finance/shared';
+import type { FlowNode, MoneyFlow, PaceDay, ProjectionPoint } from '@finance/shared';
 import type { ChartColors } from '../theme';
 import { eur } from '../util';
 
@@ -75,6 +75,24 @@ export function CumulativeChart({ data, colors }: { data: MonthRow[]; colors: Ch
         <Tooltip {...tooltip(colors)} formatter={(v: number) => [eur.format(v), 'Saldo acumulado']} />
         <ReferenceLine y={0} stroke={colors.muted} />
         <Line type="linear" dataKey="cumulative" stroke={colors.series[0]} strokeWidth={2} dot={{ r: 4, fill: colors.surface, strokeWidth: 2 }} activeDot={{ r: 6 }} />
+      </LineChart>
+    </ResponsiveContainer>
+  );
+}
+
+/** The projected patrimony: the total, with the Brazil and Europe parts underneath. */
+export function ProjectionChart({ data, colors }: { data: ProjectionPoint[]; colors: ChartColors }) {
+  return (
+    <ResponsiveContainer width="100%" height={240}>
+      <LineChart data={data} margin={{ top: 8, right: 12, left: -4, bottom: 0 }}>
+        <CartesianGrid stroke={colors.grid} vertical={false} />
+        <XAxis dataKey="month" {...axis(colors)} minTickGap={24} />
+        <YAxis {...axis(colors)} tickFormatter={euroTick} width={56} />
+        <Tooltip {...tooltip(colors)} formatter={(v: number, name: string) => [eur.format(v), name]} />
+        <Legend wrapperStyle={{ fontSize: 12, color: colors.ink2 }} />
+        <Line type="linear" name="Total" dataKey="totalEUR" stroke={colors.series[0]} strokeWidth={2} dot={false} />
+        <Line type="linear" name="Brasil" dataKey="brEUR" stroke={colors.series[1]} strokeWidth={1.5} strokeDasharray="4 3" dot={false} />
+        <Line type="linear" name="Europa" dataKey="euEUR" stroke={colors.series[2]} strokeWidth={1.5} strokeDasharray="4 3" dot={false} />
       </LineChart>
     </ResponsiveContainer>
   );

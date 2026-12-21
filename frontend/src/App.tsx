@@ -152,7 +152,7 @@ function Main() {
         {page === 'transactions' && <Transactions key={route.category ?? ''} year={year} month={month} initialCategory={route.category} onAdd={openAdd} onImportStatement={() => setStatement({ file: null })} />}
         {page === 'bills' && <Bills year={year} month={month} />}
         {page === 'budgets' && <Budgets year={year} month={month} />}
-        {page === 'goals' && <Goals year={year} />}
+        {page === 'goals' && <Goals year={year} colors={colors} />}
         {page === 'compare' && <Compare year={year} month={month} colors={colors} onImport={() => setImporting({ file: null, stay: true })} />}
         {page === 'report' && <Report year={year} month={month} />}
         {page === 'settings' && <SettingsPage />}

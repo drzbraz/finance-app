@@ -8,6 +8,7 @@ Versions follow [semver](https://semver.org). Released with `npm run release -- 
 - Início opens with a one-line answer to "Am I doing okay?" (Tudo certo / Atenção / Cuidado) with the reasons; clicking it scrolls to the cards.
 - New Relatório page (sidebar, printable): month totals against the savings target, biggest changes against the usual month, bills paid and missed, what is still to receive, subscriptions per year, goals and next month's outlook. Início offers it once a month: "O relatório de <mês> está pronto".
 - New Vigias in Configurações: your own rules (a category, tag or text, per week/month/year; over a value, above the usual, or any charge). Início shows a card when one is hit; Desfazer brings back a deleted one.
+- Metas has a "Projeção" card: where your patrimony could be in 1, 2, 3 or 5 years from your usual monthly saving, with optional extra per month, annual return and exchange rate, and the month the goal is reached.
 
 ## 1.0.0 (2026-10-22)
 

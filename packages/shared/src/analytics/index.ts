@@ -1,8 +1,8 @@
 export * from './aggregate.js';
 export * from './bills.js';
 export * from './budgets.js';
-export * from './charges.js';
 export * from './calendar.js';
+export * from './charges.js';
 export * from './checklist.js';
 export * from './flow.js';
 export * from './free.js';
@@ -10,6 +10,7 @@ export * from './goals.js';
 export * from './health.js';
 export * from './insights.js';
 export * from './metrics.js';
+export * from './projection.js';
 export * from './receivables.js';
 export * from './report.js';
 export * from './subscriptions.js';
