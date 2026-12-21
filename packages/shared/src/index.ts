@@ -3,6 +3,7 @@ export * from './ids.js';
 export * from './split.js';
 export * from './text/color.js';
 export * from './text/normalize.js';
+export * from './text/key.js';
 export * from './text/numbers.js';
 export * from './text/tags.js';
 export * from './rules/defaults.js';

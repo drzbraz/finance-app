@@ -12,9 +12,10 @@
     "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm test"
+    "check": "npm run typecheck && vitest run --coverage"
   },
   "devDependencies": {
+    "@vitest/coverage-v8": "2.1.8",
     "typescript": "6.0.3",
     "vitest": "2.1.8"
   },
