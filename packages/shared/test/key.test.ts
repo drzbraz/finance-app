@@ -23,6 +23,17 @@ describe('descriptionKey', () => {
     expect(descriptionKey('Uber #23 Trip')).toBe('uber trip');
   });
 
+  it('drops full dates with slash or dash separators (regression)', () => {
+    expect(descriptionKey('NETFLIX 05/12/2026')).toBe('netflix');
+    expect(descriptionKey('Netflix 12-11-2026')).toBe('netflix');
+    expect(descriptionKey('NETFLIX 05/12/2026')).toBe(descriptionKey('Netflix 12-11-2026'));
+  });
+
+  it('turns punctuation between words into a separator (7-Eleven -> eleven)', () => {
+    expect(descriptionKey('7-Eleven')).toBe('eleven');
+    expect(descriptionKey('-eleven')).toBe('eleven');
+  });
+
   it('returns an empty string when nothing is left', () => {
     expect(descriptionKey('  12 * 34 # /  ')).toBe('');
   });

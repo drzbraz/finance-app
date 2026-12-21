@@ -3,15 +3,20 @@ import { normalize } from './normalize.js';
 
 /**
  * A stable key for "the same merchant" across months: reference numbers, dates,
- * card suffixes and single-character fragments are ignored.
- * "NETFLIX.COM 12/11 *4821" and "Netflix.com" both give "netflix.com".
+ * card suffixes and fragments without letters are ignored.
+ * "NETFLIX.COM 12/11 *4821" and "Netflix.com" both give "netflix.com";
+ * "NETFLIX 05/12/2026" and "Netflix 12-11-2026" both give "netflix".
+ *
+ * Returns "" when the text has no letters left (e.g. "12-11-2026"). Callers must
+ * treat "" as "no key" and skip grouping on it.
  */
 export function descriptionKey(text: string): string {
   return normalize(text)
     .replace(/x{4,}\d*/g, ' ') // card suffixes, e.g. xxxx1234
     .replace(/[\d*#]/g, '') // digits, "*" and "#" markers
+    .replace(/[^\p{L}.\s]/gu, ' ') // other punctuation separates words: "-eleven" -> " eleven"
     .split(' ')
-    .filter((word) => word.length > 1)
+    .filter((word) => word.length > 1 && /\p{L}/u.test(word))
     .join(' ');
 }
 
