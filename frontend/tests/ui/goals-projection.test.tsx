@@ -72,4 +72,27 @@ describe('Metas projection', () => {
     await screen.findByText(/Total em 24 meses/);
     expect(card()).not.toHaveTextContent(/meta/i);
   });
+
+  it('bases the history on today, whatever year the page shows', async () => {
+    setup(<Goals year={2025} colors={chartColors('light')} />);
+    await screen.findByText(/Total em 24 meses/);
+    expect(await screen.findByText(/1000,00\s€/, { selector: 'b' })).toBeInTheDocument();
+    expect(card()).toHaveTextContent(/Total em 24 meses:\s*26\s000,00\s€/);
+  });
+
+  it('accepts a decimal comma in the return', async () => {
+    const { user } = show();
+    await screen.findByText(/Total em 24 meses/);
+    await user.clear(screen.getByLabelText('Retorno anual (%)'));
+    await user.type(screen.getByLabelText('Retorno anual (%)'), '1,5');
+    expect(card()).toHaveTextContent(/Total em 24 meses:\s*26\s[3-9]\d\d,\d\d\s€/);
+  });
+
+  it('falls back to the settings rate when Câmbio is emptied', async () => {
+    const { user } = show();
+    await screen.findByText(/Total em 24 meses/);
+    await user.clear(screen.getByLabelText('Câmbio'));
+    expect(card()).toHaveTextContent(/Total em 24 meses:\s*26\s000,00\s€/);
+    expect(card()).toHaveTextContent('Meta atingida em fevereiro de 2027');
+  });
 });

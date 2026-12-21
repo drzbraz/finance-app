@@ -51,7 +51,8 @@ function averageContribution(txs: Transaction[], current: number): number {
 export function projectPatrimony(input: ProjectionInput): Projection {
   const { settings, txs, today, months } = input;
   const rate = input.rate ?? settings.eurBrlRate;
-  const growth = (1 + (input.annualReturn ?? 0)) ** (1 / 12) - 1;
+  // A return of -100% or worse would give NaN: floor it just above total loss.
+  const growth = (1 + Math.max(input.annualReturn ?? 0, -0.99)) ** (1 / 12) - 1;
   const current = today.getFullYear() * 12 + today.getMonth();
   const monthlyContribution = averageContribution(txs, current) + (input.extraMonthly ?? 0);
 

@@ -71,13 +71,20 @@ describe('projectPatrimony', () => {
 
   it('uses only the last 6 months with data, skipping deleted entries, today and gaps', () => {
     const txs = [
-      ...month(10), // today's month does not count
+      tx({ year: 2026, month: 10, type: 'income', amount: 99999 }), // today's month does not count
       ...month(9), ...month(8), ...month(7), ...month(6), ...month(5),
-      ...month(2), // gap: March and April have no data; 6th most recent
-      tx({ year: 2026, month: 1, type: 'income', amount: 100000 }), // 7th: ignored
+      tx({ year: 2026, month: 2, type: 'income', amount: 1600 }), // gap: March and April empty; the 6th month
+      tx({ year: 2026, month: 1, type: 'income', amount: 100000 }), // the 7th: ignored
       tx({ year: 2026, month: 9, type: 'income', amount: 9999, deleted: true }),
     ];
-    expect(projectPatrimony({ ...base, txs }).monthlyContribution).toBe(1000);
+    // (5 * 1000 + 1600) / 6
+    expect(projectPatrimony({ ...base, txs }).monthlyContribution).toBe(1100);
+  });
+
+  it('survives a return of -100% or worse', () => {
+    const p = projectPatrimony({ ...base, txs: month(9), annualReturn: -1.5 });
+    expect(Number.isFinite(p.points[11].totalEUR)).toBe(true);
+    expect(p.points[11].brEUR).toBeCloseTo(10, 1); // floored at -99%: 1000 * 0.01
   });
 
   it('looks across the year boundary', () => {

@@ -13,11 +13,12 @@ function monthLabel(ym: string): string {
 }
 
 /** Metas: where the patrimony could be, from the usual monthly saving. */
-export default function Projection({ year, colors }: { year: number; colors: ChartColors }) {
+export default function Projection({ colors }: { colors: ChartColors }) {
   const settings = useSettings();
   const today = useToday();
-  const thisYear = useYearTransactions(year);
-  const lastYear = useYearTransactions(year - 1);
+  // History is relative to today, not to the year the page is showing.
+  const thisYear = useYearTransactions(today.getFullYear());
+  const lastYear = useYearTransactions(today.getFullYear() - 1);
   const [months, setMonths] = useState<(typeof PERIODS)[number]>(24);
   const [extra, setExtra] = useState('');
   const [returnPct, setReturnPct] = useState('0');

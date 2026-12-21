@@ -79,7 +79,7 @@ export default function Goals({ year, colors }: { year: number; colors: ChartCol
           })}
         </div>
       )}
-      <Projection year={year} colors={colors} />
+      <Projection colors={colors} />
       {form && <GoalForm goal={form} onClose={() => setForm(null)} />}
       {contrib && <ContributionForm goal={contrib} onClose={() => setContrib(null)} />}
     </div>
