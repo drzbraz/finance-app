@@ -68,7 +68,8 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
     insights({ txs, budgets, recurring, settings, year, month, today }),
     detectionCards({
       alerts: chargeAlerts(withLastYear, year, month),
-      subscriptions: subscriptions.items,
+      // Subscriptions are about now: only on today's month (Contas always shows them).
+      subscriptions: year === today.getFullYear() && month === today.getMonth() + 1 ? subscriptions.items : [],
       trends: trends(withLastYear, budgets, year, month, today),
     }),
   );

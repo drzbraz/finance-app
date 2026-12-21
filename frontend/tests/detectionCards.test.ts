@@ -16,12 +16,19 @@ describe('detectionCards', () => {
     ];
     const cards = detectionCards({
       alerts: [alert({ kind: 'double', transactionId: 'a' }), alert({ kind: 'spike', transactionId: 'b', usual: 5 })],
-      subscriptions: [sub({ priceRise: { from: 13.99, to: 15.99 }, duplicateMonth: '2026-09', isNew: true })],
+      subscriptions: [sub({ priceRise: { from: 13.99, to: 15.99 } }), sub({ key: 'z', label: 'Z', duplicateMonth: '2026-09' })],
       trends,
     });
     // Capped at 4, highest first: the new subscription (50) and the rising category (40) are dropped.
     expect(cards.map((c) => c.weight)).toEqual([90, 80, 75, 70]);
     expect(cards[0]).toMatchObject({ transactionId: 'a', icon: '⚠️' });
+  });
+
+  it('makes one card per subscription: price rise over duplicate over new', () => {
+    const all = sub({ priceRise: { from: 13.99, to: 15.99 }, duplicateMonth: '2026-09', isNew: true });
+    const cards = detectionCards({ alerts: [], subscriptions: [all, sub({ key: 'x', label: 'Spotify', duplicateMonth: '2026-09', isNew: true })], trends: [] });
+    expect(cards.map((c) => c.id)).toEqual(['sub-rise-netflix', 'sub-dup-x']);
+    expect(cards[0].title).toContain('subiu de');
   });
 
   it('gives every kind its copy and target', () => {

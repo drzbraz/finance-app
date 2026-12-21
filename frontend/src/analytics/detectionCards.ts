@@ -39,25 +39,26 @@ function alertCard(a: ChargeAlert): DetectionCard {
   return { ...base, tone: 'info', title: `${a.label}: primeira cobrança grande`, detail: `${eur.format(a.amount)} num lugar que você não usava há mais de um ano`, weight: WEIGHTS.firstLarge };
 }
 
-function subscriptionCards(s: Subscription): DetectionCard[] {
-  const cards: DetectionCard[] = [];
+/** One card per subscription: price rise, else a duplicate charge, else new. */
+function subscriptionCard(s: Subscription): DetectionCard | null {
+  const also = [s.duplicateMonth && `cobrada 2 vezes em ${monthName(s.duplicateMonth)}`, s.isNew && 'assinatura nova'].filter(Boolean).join(' · ');
   if (s.priceRise) {
-    cards.push({ id: `sub-rise-${s.key}`, tone: 'warning', icon: '📈', page: 'bills', weight: WEIGHTS.subscription, title: `${s.label} subiu de ${eur.format(s.priceRise.from)} para ${eur.format(s.priceRise.to)}`, detail: 'Assinatura que o preço aumentou' });
+    return { id: `sub-rise-${s.key}`, tone: 'warning', icon: '📈', page: 'bills', weight: WEIGHTS.subscription, title: `${s.label} subiu de ${eur.format(s.priceRise.from)} para ${eur.format(s.priceRise.to)}`, detail: also ? `O preço da assinatura subiu · ${also}` : 'O preço da assinatura subiu' };
   }
   if (s.duplicateMonth) {
-    cards.push({ id: `sub-dup-${s.key}`, tone: 'warning', icon: '🔁', page: 'bills', weight: WEIGHTS.subscription, title: `${s.label} cobrada 2 vezes em ${monthName(s.duplicateMonth)}`, detail: 'Confira se não é uma assinatura duplicada' });
+    return { id: `sub-dup-${s.key}`, tone: 'warning', icon: '🔁', page: 'bills', weight: WEIGHTS.subscription, title: `${s.label} cobrada 2 vezes em ${monthName(s.duplicateMonth)}`, detail: s.isNew ? 'Assinatura nova · confira se não é duplicada' : 'Confira se não é uma assinatura duplicada' };
   }
   if (s.isNew) {
-    cards.push({ id: `sub-new-${s.key}`, tone: 'info', icon: '🆕', page: 'bills', weight: WEIGHTS.newSubscription, title: `Nova assinatura: ${s.label}`, detail: `${eur.format(s.monthly)} por mês, ${eur.format(s.yearly)} por ano` });
+    return { id: `sub-new-${s.key}`, tone: 'info', icon: '🆕', page: 'bills', weight: WEIGHTS.newSubscription, title: `Nova assinatura: ${s.label}`, detail: `${eur.format(s.monthly)} por mês, ${eur.format(s.yearly)} por ano` };
   }
-  return cards;
+  return null;
 }
 
 /** The detection cards, highest weight first, capped for Início. */
 export function detectionCards(input: { alerts: ChargeAlert[]; subscriptions: Subscription[]; trends: CategoryTrend[] }): DetectionCard[] {
   const cards: DetectionCard[] = [
     ...input.alerts.map(alertCard),
-    ...input.subscriptions.flatMap(subscriptionCards),
+    ...input.subscriptions.map(subscriptionCard).filter((c): c is DetectionCard => c !== null),
     ...input.trends.map((t): DetectionCard => ({
       id: `trend-${t.kind}-${t.category}`,
       tone: t.kind === 'willExceed' ? 'bad' : 'warning',

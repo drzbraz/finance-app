@@ -54,7 +54,7 @@ export default function Subscriptions() {
         <Modal title="Transformar em conta" onClose={() => setConverting(null)}>
           <p className="text-sm">
             <b>{converting.label}</b> vira uma conta fixa de {eur.format(converting.monthly)} por mês. {converting.transactionIds.length} lançamento(s) deste ano
-            passam para Despesas fixas.
+            passam para Despesas fixas; os de anos anteriores ficam como estão.
           </p>
           <div className="mt-4 flex justify-end gap-2">
             <button className="btn" onClick={() => setConverting(null)}>Cancelar</button>

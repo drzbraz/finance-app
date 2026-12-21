@@ -47,7 +47,7 @@ describe('detections on screen', () => {
       const { user } = setup(<Bills year={2026} month={10} />);
       await user.click(await screen.findByRole('button', { name: 'Transformar Netflix em conta' }));
       const dialog = await screen.findByRole('dialog', { name: 'Transformar em conta' });
-      expect(within(dialog).getByText(/6 lançamento\(s\) deste ano/)).toBeInTheDocument();
+      expect(within(dialog).getByText(/6 lançamento\(s\) deste ano passam para Despesas fixas; os de anos anteriores ficam como estão/)).toBeInTheDocument();
       await user.click(within(dialog).getByRole('button', { name: 'Transformar' }));
 
       await waitFor(async () => expect((await db.recurring.get('fixed|Netflix'))).toMatchObject({ type: 'fixed', expectedAmount: 15.99, dueDay: 15, active: true }));
@@ -115,6 +115,32 @@ describe('detections on screen', () => {
       expect(onPage).toHaveBeenCalledWith('bills');
     });
 
+    it('viewing a past month shows that month\'s charge alerts and no subscription cards', async () => {
+      await seed({
+        txs: [
+          ...NETFLIX,
+          { id: 'old1', year: 2025, month: 3, date: '2025-03-08', description: 'Padaria Sol', amount: 12.5, category: 'Mercado' },
+          { id: 'old2', year: 2025, month: 3, date: '2025-03-09', description: 'Padaria Sol', amount: 12.5, category: 'Mercado' },
+        ],
+      });
+      const props = { onPage: vi.fn(), onAdd: vi.fn(), onImport: vi.fn() };
+      setup(<Home year={2025} month={3} colors={chartColors('light')} {...props} />);
+      expect(await screen.findByRole('button', { name: /Padaria Sol: cobrado 2 vezes/ })).toBeInTheDocument();
+      expect(screen.queryByText(/Netflix subiu/)).not.toBeInTheDocument();
+    });
+
+    it('in January a double charge is found against last year\'s December entry', async () => {
+      await seed({
+        txs: [
+          { id: 'dec', year: 2026, month: 12, date: '2026-12-30', description: 'Padaria Sol', amount: 12.5, category: 'Mercado' },
+          { id: 'jan', year: 2027, month: 1, date: '2027-01-01', description: 'Padaria Sol', amount: 12.5, category: 'Mercado' },
+        ],
+      });
+      const props = { onPage: vi.fn(), onAdd: vi.fn(), onImport: vi.fn() };
+      setup(<Home year={2027} month={1} colors={chartColors('light')} {...props} />);
+      expect(await screen.findByRole('button', { name: /Padaria Sol: cobrado 2 vezes/ })).toBeInTheDocument();
+    });
+
     it('shows the budget and trend cards as plain text', async () => {
       await seed({ txs: [...DELIVERY, ...LAZER], budgets: [{ category: 'Lazer', monthlyLimit: 100 }] });
       show();
@@ -133,6 +159,17 @@ describe('detections on screen', () => {
       // On the later charge only.
       expect(marks[0].closest('[role="button"]')).toHaveTextContent('Padaria Sol');
       expect(screen.getAllByText('Padaria Sol')).toHaveLength(2);
+    });
+
+    it('marks a January double charge whose partner is in December', async () => {
+      await seed({
+        txs: [
+          { id: 'dec', year: 2026, month: 12, date: '2026-12-30', description: 'Padaria Sol', amount: 12.5, category: 'Mercado' },
+          { id: 'jan', year: 2027, month: 1, date: '2027-01-01', description: 'Padaria Sol', amount: 12.5, category: 'Mercado' },
+        ],
+      });
+      setup(<Transactions year={2027} month={1} onAdd={vi.fn()} onImportStatement={vi.fn()} />);
+      expect(await screen.findAllByTitle('Cobrança em dobro')).toHaveLength(1);
     });
 
     it('has no marker without an alert', async () => {
