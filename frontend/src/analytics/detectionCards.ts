@@ -1,0 +1,76 @@
+import type { CategoryTrend, ChargeAlert, ChargeAlertKind, Insight, Subscription } from '@finance/shared';
+import { eur, MONTH_NAMES } from '../util';
+
+/** An Início card for something the detections found; `transactionId` opens that entry, `page` navigates. */
+export type DetectionCard = Insight & { transactionId?: string; page?: 'bills' };
+
+/** Início shows at most this many detection cards, highest weight first. */
+export const MAX_DETECTION_CARDS = 4;
+
+export const WEIGHTS = { double: 90, spike: 80, willExceed: 75, subscription: 70, firstLarge: 60, newSubscription: 50, rising: 40 } as const;
+
+/** Names the kind of a charge alert (the ⚠ marker in Transações). */
+export const ALERT_LABEL: Record<ChargeAlertKind, string> = {
+  double: 'Cobrança em dobro',
+  spike: 'Valor bem acima do normal',
+  firstLarge: 'Primeira cobrança grande deste lugar',
+};
+
+export function trendTitle(t: CategoryTrend): string {
+  if (t.kind === 'rising') return `${t.category} sobe há ${t.months} meses (+${Math.round((t.growth ?? 0) * 100)}%/mês)`;
+  const when = t.inMonths === 0 ? 'este mês' : t.inMonths === 1 ? 'em 1 mês' : `em ${t.inMonths} meses`;
+  return `${t.category} deve passar do limite ${when}`;
+}
+
+export function trendDetail(t: CategoryTrend): string {
+  if (t.kind === 'rising') return `Último mês completo: ${eur.format(t.lastMonth ?? 0)}`;
+  return `Previsto ${eur.format(t.projected ?? 0)} para um limite de ${eur.format(t.limit ?? 0)}`;
+}
+
+/** "2026-09" → "setembro". */
+export const monthName = (yyyymm: string) => MONTH_NAMES[Number(yyyymm.slice(5, 7)) - 1]!.toLowerCase();
+
+function alertCard(a: ChargeAlert): DetectionCard {
+  const base = { id: `charge-${a.kind}-${a.transactionId}`, tone: 'warning' as const, icon: '⚠️', transactionId: a.transactionId };
+  if (a.kind === 'double') return { ...base, title: `${a.label}: cobrado 2 vezes`, detail: `${eur.format(a.amount)} duas vezes em poucos dias`, weight: WEIGHTS.double };
+  if (a.kind === 'spike') {
+    return { ...base, title: `${a.label}: ${eur.format(a.amount)}, bem acima do normal`, detail: a.usual === undefined ? undefined : `Costuma ser ${eur.format(a.usual)}`, weight: WEIGHTS.spike };
+  }
+  return { ...base, tone: 'info', title: `${a.label}: primeira cobrança grande`, detail: `${eur.format(a.amount)} num lugar que você não usava há mais de um ano`, weight: WEIGHTS.firstLarge };
+}
+
+function subscriptionCards(s: Subscription): DetectionCard[] {
+  const cards: DetectionCard[] = [];
+  if (s.priceRise) {
+    cards.push({ id: `sub-rise-${s.key}`, tone: 'warning', icon: '📈', page: 'bills', weight: WEIGHTS.subscription, title: `${s.label} subiu de ${eur.format(s.priceRise.from)} para ${eur.format(s.priceRise.to)}`, detail: 'Assinatura que o preço aumentou' });
+  }
+  if (s.duplicateMonth) {
+    cards.push({ id: `sub-dup-${s.key}`, tone: 'warning', icon: '🔁', page: 'bills', weight: WEIGHTS.subscription, title: `${s.label} cobrada 2 vezes em ${monthName(s.duplicateMonth)}`, detail: 'Confira se não é uma assinatura duplicada' });
+  }
+  if (s.isNew) {
+    cards.push({ id: `sub-new-${s.key}`, tone: 'info', icon: '🆕', page: 'bills', weight: WEIGHTS.newSubscription, title: `Nova assinatura: ${s.label}`, detail: `${eur.format(s.monthly)} por mês, ${eur.format(s.yearly)} por ano` });
+  }
+  return cards;
+}
+
+/** The detection cards, highest weight first, capped for Início. */
+export function detectionCards(input: { alerts: ChargeAlert[]; subscriptions: Subscription[]; trends: CategoryTrend[] }): DetectionCard[] {
+  const cards: DetectionCard[] = [
+    ...input.alerts.map(alertCard),
+    ...input.subscriptions.flatMap(subscriptionCards),
+    ...input.trends.map((t): DetectionCard => ({
+      id: `trend-${t.kind}-${t.category}`,
+      tone: t.kind === 'willExceed' ? 'bad' : 'warning',
+      icon: t.kind === 'willExceed' ? '🎯' : '📊',
+      title: trendTitle(t),
+      detail: trendDetail(t),
+      weight: t.kind === 'willExceed' ? WEIGHTS.willExceed : WEIGHTS.rising,
+    })),
+  ];
+  return cards.sort((a, b) => b.weight - a.weight).slice(0, MAX_DETECTION_CARDS);
+}
+
+/** The plain insights (their own top 4) and the detection cards, together by weight, at most 6. */
+export function mergeCards(plain: Insight[], detections: DetectionCard[]): DetectionCard[] {
+  return [...plain.slice(0, 4), ...detections.slice(0, MAX_DETECTION_CARDS)].sort((a, b) => b.weight - a.weight).slice(0, 6);
+}

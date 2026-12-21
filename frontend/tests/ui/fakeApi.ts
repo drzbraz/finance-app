@@ -322,6 +322,17 @@ async function route(method: string, path: string, query: URLSearchParams, body:
       saveStamped(renamed);
       return ok();
     }
+    case 'POST recurring/from-subscription': {
+      const { description, expectedAmount, dueDay, transactionIds } = body as { description: string; expectedAmount: number; dueDay?: number; transactionIds: string[] };
+      const found = transactionIds.map((id) => {
+        const t = db.transactions.rows.get(id);
+        if (!t) throw new HttpError(404, `Transaction ${id} not found`);
+        return t;
+      });
+      db.recurring.rows.set(`fixed|${description}`, { key: `fixed|${description}`, type: 'fixed', description, expectedAmount, dueDay, active: true });
+      saveStamped(found.map((t) => ({ ...t, type: 'fixed' as const, description })));
+      return ok();
+    }
     case 'GET years':
       return ok([...new Set(db.transactions.all().map((t) => t.year))].filter((y) => y > 0).sort((x, y) => x - y));
     case 'POST spreadsheets/preview': {

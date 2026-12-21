@@ -4,6 +4,8 @@ Versions follow [semver](https://semver.org). Released with `npm run release -- 
 
 ## Unreleased
 
+- Início, Contas, Transações and Orçamentos show what Pierre detects: double and unusual charges, subscriptions (price rises, duplicates, "Transformar em conta") and trends.
+
 ## 1.0.0 (2026-10-22)
 
 - Data now lives in the backend (`/api`) instead of the browser's IndexedDB; every screen is unchanged.

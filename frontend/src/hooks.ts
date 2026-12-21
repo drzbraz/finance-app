@@ -1,5 +1,5 @@
-import { DEFAULT_SETTINGS, type Budget, type CategoryRule, type Goal, type RecurringItem, type Settings, type Transaction } from '@finance/shared';
-import { useEffect, useState } from 'react';
+import { DEFAULT_SETTINGS, findSubscriptions, mergeRecurring, type Budget, type CategoryRule, type Goal, type RecurringItem, type Settings, type Subscription, type Transaction } from '@finance/shared';
+import { useEffect, useMemo, useState } from 'react';
 import { keys } from './api/keys';
 import {
   fetchBudgets,
@@ -63,4 +63,18 @@ export function useToday(): Date {
     return () => clearInterval(t);
   }, []);
   return now;
+}
+
+/** Subscriptions found around today (always today's year and the one before, whichever year is on screen). */
+export function useSubscriptions(): { items: Subscription[]; yearlyTotal: number; txs: Transaction[] } {
+  const today = useToday();
+  const year = today.getFullYear();
+  const thisYear = useYearTransactions(year);
+  const lastYear = useYearTransactions(year - 1);
+  const stored = useStoredRecurring();
+  return useMemo(() => {
+    const txs = [...lastYear, ...thisYear];
+    const recurring = mergeRecurring(thisYear, stored, today.getMonth() + 1);
+    return { ...findSubscriptions(txs, recurring, today), txs: thisYear };
+  }, [thisYear, lastYear, stored, today]);
 }

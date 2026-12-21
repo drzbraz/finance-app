@@ -1,25 +1,17 @@
-import { TYPE_LABELS } from '@finance/shared';
+import { TYPE_LABELS, cumulative, saldo, totalsByType, mergeRecurring, upcomingBills, budgetStatus, monthPace, moneyFlow, freeToSpend, goalStatus, chargeAlerts, forecastMonth, insights, trends, type InsightTone, byCategory, savingsRate, savingsRateYTD, topExpenses, pendingReceivables, receivableTotal, unusualCategories } from '@finance/shared';
 import { useMemo, useState } from 'react';
-import { cumulative, saldo, totalsByType } from '@finance/shared';
-import { mergeRecurring, upcomingBills } from '@finance/shared';
-import { budgetStatus } from '@finance/shared';
-import { monthPace, moneyFlow } from '@finance/shared';
-import { freeToSpend } from '@finance/shared';
-import { goalStatus } from '@finance/shared';
-import { forecastMonth, insights, type InsightTone } from '@finance/shared';
-import { byCategory, savingsRate, savingsRateYTD, topExpenses } from '@finance/shared';
+import { detectionCards, mergeCards, type DetectionCard } from '../analytics/detectionCards';
 import { categoryIcon } from '../categories';
 import { CategoryBars, CumulativeChart, MoneyFlowChart, PaceChart, SavingsRateChart, SpendStackChart, type MonthRow } from '../components/charts';
 import type { PageId } from '../components/layout/nav';
 import { EmptyState, PaidCheck, ProgressBar } from '../components/ui';
-import { useBudgets, useGoals, useSettings, useStoredRecurring, useToday, useYearTransactions } from '../hooks';
+import { useBudgets, useGoals, useSettings, useStoredRecurring, useSubscriptions, useToday, useYearTransactions } from '../hooks';
 import type { ChartColors } from '../theme';
 import { brl, eur, MONTH_LABELS, MONTH_NAMES, pct } from '../util';
 import { saveTransactions } from '../api/repo';
-import { pendingReceivables, receivableTotal } from '@finance/shared';
-import { unusualCategories } from '@finance/shared';
 import { FreeBreakdown, Kpi, Section } from '../components/home/parts';
 import Receivables from '../components/Receivables';
+import TransactionSheet from '../components/TransactionSheet';
 import SpendCalendar from '../components/SpendCalendar';
 import Unusual from '../components/Unusual';
 
@@ -41,6 +33,13 @@ const TONE: Record<InsightTone, string> = {
   bad: 'border-bad/30 bg-bad/5',
 };
 
+/** What clicking a detection card does: open its entry, or go to Contas. */
+function cardAction(c: DetectionCard, open: (id: string) => void, onPage: (p: PageId) => void): (() => void) | undefined {
+  if (c.transactionId) return () => open(c.transactionId!);
+  if (c.page) return () => onPage(c.page!);
+  return undefined;
+}
+
 export default function Home({ year, month, colors, onPage, onAdd, onImport, onCategory }: Props) {
   const txs = useYearTransactions(year);
   // January compares with the end of last year.
@@ -56,6 +55,8 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
   const stored = useStoredRecurring();
   const [catScope, setCatScope] = useState<'month' | 'year'>('month');
   const [showFree, setShowFree] = useState(false);
+  const [opened, setOpened] = useState<string | null>(null);
+  const subscriptions = useSubscriptions();
 
   const t = useMemo(() => totalsByType(txs), [txs]);
   const recurring = useMemo(() => mergeRecurring(txs, stored, month), [txs, stored, month]);
@@ -63,7 +64,15 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
   const withLastYear = useMemo(() => [...lastYear, ...txs], [lastYear, txs]);
   const forecast = forecastMonth(withLastYear, recurring, year, month, today);
   const free = freeToSpend(txs, recurring, budgets, year, month, today);
-  const cards = insights({ txs, budgets, recurring, settings, year, month, today }).slice(0, 4);
+  const cards = mergeCards(
+    insights({ txs, budgets, recurring, settings, year, month, today }),
+    detectionCards({
+      alerts: chargeAlerts(withLastYear, year, month),
+      subscriptions: subscriptions.items,
+      trends: trends(withLastYear, budgets, year, month, today),
+    }),
+  );
+  const openedTx = opened ? withLastYear.find((t) => t.id === opened) : undefined;
   const rates = savingsRate(t);
   const ytd = savingsRateYTD(t, month);
   const bal = saldo(t);
@@ -182,15 +191,24 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
 
       {cards.length > 0 && (
         <div className="grid gap-3 md:grid-cols-2">
-          {cards.map((c) => (
-            <div key={c.id} className={`flex gap-3 rounded-2xl border p-4 ${TONE[c.tone]}`}>
-              <span className="text-xl" aria-hidden>{c.icon}</span>
-              <div>
-                <p className="text-sm font-semibold">{c.title}</p>
-                {c.detail && <p className="mt-0.5 text-xs text-ink-2">{c.detail}</p>}
-              </div>
-            </div>
-          ))}
+          {cards.map((c) => {
+            const body = (
+              <>
+                <span className="text-xl" aria-hidden>{c.icon}</span>
+                <div>
+                  <p className="text-sm font-semibold">{c.title}</p>
+                  {c.detail && <p className="mt-0.5 text-xs text-ink-2">{c.detail}</p>}
+                </div>
+              </>
+            );
+            const cls = `flex gap-3 rounded-2xl border p-4 ${TONE[c.tone]}`;
+            const go = cardAction(c, setOpened, onPage);
+            return go ? (
+              <button key={c.id} className={`${cls} text-left transition hover:brightness-95`} onClick={go}>{body}</button>
+            ) : (
+              <div key={c.id} className={cls}>{body}</div>
+            );
+          })}
         </div>
       )}
 
@@ -332,6 +350,7 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
           </ul>
         </Section>
       </div>
+      {openedTx && <TransactionSheet key={openedTx.id} tx={openedTx} history={withLastYear} onClose={() => setOpened(null)} />}
     </div>
   );
 }
