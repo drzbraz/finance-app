@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import type { FreeToSpend } from '../../analytics/free';
-import type { MonthForecast } from '../../analytics/insights';
+import type { FreeToSpend } from '@finance/shared';
+import type { MonthForecast } from '@finance/shared';
 import { eur } from '../../util';
 
 export function Kpi({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: 'good' | 'bad' }) {

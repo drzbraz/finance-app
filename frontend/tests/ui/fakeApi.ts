@@ -22,6 +22,7 @@ import {
   type RecurringItem,
   type Settings,
   type Transaction,
+  type Watch,
 } from '@finance/shared';
 import { writeLedgerOnly, writeWorkbook } from '../../../backend/src/spreadsheets/domain/export/write-workbook';
 import { parseWorkbook, SHEET_NAME } from '../../../backend/src/spreadsheets/domain/parser/parse-workbook';
@@ -87,6 +88,7 @@ export const db = {
   budgets: new Table<Budget>('category'),
   goals: new Table<Goal>('id'),
   recurring: new Table<RecurringItem>('key'),
+  watches: new Table<Watch>('id'),
   workbooks: new Table<StoredWorkbook>('year'),
 };
 
@@ -229,7 +231,7 @@ function exportBackup(): Backup {
 }
 
 function restoreBackup(b: Backup): void {
-  if (b?.app !== BACKUP_APP || (b.version !== 1 && b.version !== 2)) throw new HttpError(400, 'Invalid backup');
+  if (b?.app !== BACKUP_APP || ![1, 2, 3].includes(b.version)) throw new HttpError(400, 'Invalid backup');
   Object.values(db).forEach((t) => t.clear());
   b.transactions.forEach((t) => db.transactions.rows.set(t.id, t));
   b.rules.forEach((r) => db.rules.rows.set(r.id, r));
@@ -268,7 +270,7 @@ async function previewStatement(body: unknown) {
     throw new HttpError(422, `Could not read the statement: ${(e as Error).message}`);
   }
   const years = new Set([statement.from, statement.to].map((d) => Number(d.slice(0, 4))));
-  const rows = reviewStatement(statement, db.rules.all(), db.transactions.all().filter((t) => years.has(t.year) && !t.deleted));
+  const rows = reviewStatement(statement, db.rules.all(), db.transactions.all().filter((t) => years.has(t.year) && !t.deleted), db.recurring.all());
   return { bank: statement.bank, fileName, from: statement.from, to: statement.to, rows };
 }
 
@@ -314,12 +316,24 @@ async function route(method: string, path: string, query: URLSearchParams, body:
       body.categories.forEach((x: string) => db.budgets.rows.delete(x));
       return ok();
     case 'GET goals': return ok(db.goals.all());
+    case 'GET watches': return ok(db.watches.all());
     case 'GET recurring': return ok(db.recurring.all());
     case 'POST recurring/update': {
       const { previous, next, renamed } = body as { previous: RecurringItem | null; next: RecurringItem; renamed: Transaction[] };
       if (previous && previous.key !== next.key) db.recurring.rows.set(previous.key, { ...previous, removed: true, active: false });
       db.recurring.rows.set(next.key, { ...next, removed: false });
       saveStamped(renamed);
+      return ok();
+    }
+    case 'POST recurring/from-subscription': {
+      const { description, expectedAmount, dueDay, transactionIds } = body as { description: string; expectedAmount: number; dueDay?: number; transactionIds: string[] };
+      const found = transactionIds.map((id) => {
+        const t = db.transactions.rows.get(id);
+        if (!t) throw new HttpError(404, `Transaction ${id} not found`);
+        return t;
+      });
+      db.recurring.rows.set(`fixed|${description}`, { key: `fixed|${description}`, type: 'fixed', description, expectedAmount, dueDay, active: true });
+      saveStamped(found.map((t) => ({ ...t, type: 'fixed' as const, description })));
       return ok();
     }
     case 'GET years':
@@ -354,6 +368,10 @@ async function route(method: string, path: string, query: URLSearchParams, body:
       return ok();
     case 'PUT goals/:': db.goals.rows.set(b, body); return ok();
     case 'DELETE goals/:': db.goals.rows.delete(b); return ok();
+    case 'PUT watches/:': db.watches.rows.set(b, { ...body, createdAt: db.watches.rows.get(b)?.createdAt ?? now() }); return ok();
+    case 'DELETE watches/:':
+      if (!db.watches.rows.delete(b)) throw new HttpError(404, `Watch ${b} not found`);
+      return ok();
     case 'PUT recurring/:': db.recurring.rows.set(b, body); return ok();
     case 'DELETE recurring/:': {
       const item = db.recurring.rows.get(b);

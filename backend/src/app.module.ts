@@ -14,6 +14,7 @@ import { SettingsModule } from './settings/settings.module.js';
 import { SpreadsheetsModule } from './spreadsheets/spreadsheets.module.js';
 import { StatementsModule } from './statements/statements.module.js';
 import { TransactionsModule } from './transactions/transactions.module.js';
+import { WatchesModule } from './watches/watches.module.js';
 import { YearsModule } from './years/years.module.js';
 
 @Module({
@@ -29,6 +30,7 @@ import { YearsModule } from './years/years.module.js';
     BudgetsModule,
     GoalsModule,
     RecurringModule,
+    WatchesModule,
     YearsModule,
     SpreadsheetsModule,
     StatementsModule,

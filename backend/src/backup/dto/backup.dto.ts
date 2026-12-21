@@ -7,6 +7,7 @@ import { RecurringItemDto } from '../../recurring/dto/recurring.dto.js';
 import { RuleDto } from '../../rules/dto/rule.dto.js';
 import { UpdateSettingsDto } from '../../settings/dto/update-settings.dto.js';
 import { TransactionDto } from '../../transactions/dto/transaction.dto.js';
+import { BackupWatchDto } from '../../watches/dto/watch.dto.js';
 
 export class BackupWorkbookDto implements BackupWorkbook {
   @IsInt() year!: number;
@@ -18,7 +19,7 @@ export class BackupWorkbookDto implements BackupWorkbook {
 /** A backup file as uploaded; settings may be partial (older versions had fewer fields). */
 export class BackupDto implements Omit<Backup, 'settings'> {
   @Equals('finance-app', { message: 'Not a finance-app backup' }) app!: 'finance-app';
-  @IsIn([1, 2], { message: 'Unsupported backup version' }) version!: 1 | 2;
+  @IsIn([1, 2, 3], { message: 'Unsupported backup version' }) version!: 1 | 2 | 3;
   @IsString() exportedAt!: string;
   @IsArray() @ValidateNested({ each: true }) @Type(() => TransactionDto) transactions!: TransactionDto[];
   @IsArray() @ValidateNested({ each: true }) @Type(() => RuleDto) rules!: RuleDto[];
@@ -27,4 +28,5 @@ export class BackupDto implements Omit<Backup, 'settings'> {
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => BudgetDto) budgets?: BudgetDto[];
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => GoalDto) goals?: GoalDto[];
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => RecurringItemDto) recurring?: RecurringItemDto[];
+  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => BackupWatchDto) watches?: BackupWatchDto[];
 }

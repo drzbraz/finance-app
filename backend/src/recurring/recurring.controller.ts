@@ -1,5 +1,6 @@
 import type { RecurringItem } from '@finance/shared';
 import { BadRequestException, Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Put } from '@nestjs/common';
+import { FromSubscriptionDto } from './dto/from-subscription.dto.js';
 import { RecurringItemDto, RecurringRenameDto } from './dto/recurring.dto.js';
 import { RecurringService } from './recurring.service.js';
 
@@ -23,6 +24,12 @@ export class RecurringController {
   @HttpCode(HttpStatus.NO_CONTENT)
   update(@Body() body: RecurringRenameDto): Promise<void> {
     return this.recurring.update(body);
+  }
+
+  @Post('from-subscription')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  fromSubscription(@Body() body: FromSubscriptionDto): Promise<void> {
+    return this.recurring.fromSubscription(body);
   }
 
   @Delete(':key')

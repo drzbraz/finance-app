@@ -1,5 +1,5 @@
 import type { Mocked } from 'vitest';
-import { BACKUP_VERSION, DEFAULT_SETTINGS, type Backup } from '@finance/shared';
+import { BACKUP_VERSION, DEFAULT_SETTINGS, type Backup, type Watch } from '@finance/shared';
 import type { BudgetsRepository } from '../budgets/budgets.repository.js';
 import type { GoalsRepository } from '../goals/goals.repository.js';
 import { patrimonyGoal } from '../goals/patrimony-goal.js';
@@ -10,6 +10,7 @@ import type { SettingsService } from '../settings/settings.service.js';
 import { tx } from '../testing/factories.js';
 import { FIXED_NOW, fixedClock, immediateUnitOfWork, mockOf } from '../testing/mocks.js';
 import type { TransactionsRepository } from '../transactions/transactions.repository.js';
+import type { WatchesRepository } from '../watches/watches.repository.js';
 import type { WorkbooksRepository } from '../workbooks/workbooks.repository.js';
 import { BackupService, type IncomingBackup } from './backup.service.js';
 
@@ -22,6 +23,7 @@ describe('BackupService', () => {
   let budgets: Mocked<BudgetsRepository>;
   let goals: Mocked<GoalsRepository>;
   let recurring: Mocked<RecurringRepository>;
+  let watches: Mocked<WatchesRepository>;
   let unitOfWork: ReturnType<typeof immediateUnitOfWork>;
   let service: BackupService;
 
@@ -34,9 +36,12 @@ describe('BackupService', () => {
     budgets = mockOf();
     goals = mockOf();
     recurring = mockOf();
+    watches = mockOf();
     unitOfWork = immediateUnitOfWork();
-    service = new BackupService(transactions, rules, settingsRepository, settings, workbooks, budgets, goals, recurring, unitOfWork, fixedClock());
+    service = new BackupService(transactions, rules, settingsRepository, settings, workbooks, budgets, goals, recurring, watches, unitOfWork, fixedClock());
   });
+
+  const watch: Watch = { id: 'w1', name: 'Delivery', target: { kind: 'category', value: 'Delivery' }, period: 'month', condition: { kind: 'over', amount: 80 }, active: true, createdAt: 'x' };
 
   it('exports everything, with the spreadsheets as base64', async () => {
     transactions.findAll.mockResolvedValue([tx({ id: 'a' })]);
@@ -46,6 +51,7 @@ describe('BackupService', () => {
     budgets.findAll.mockResolvedValue([{ category: 'Lazer', monthlyLimit: 50 }]);
     goals.findAll.mockResolvedValue([]);
     recurring.findAll.mockResolvedValue([]);
+    watches.findAll.mockResolvedValue([watch]);
 
     const backup = await service.export();
 
@@ -53,6 +59,8 @@ describe('BackupService', () => {
     expect(backup.workbooks).toEqual([{ year: 2026, fileName: 'f.xlsx', importedAt: 'x', dataBase64: Buffer.from('xlsx').toString('base64') }]);
     expect(backup.transactions.map((t) => t.id)).toEqual(['a']);
     expect(backup.budgets).toEqual([{ category: 'Lazer', monthlyLimit: 50 }]);
+    expect(backup.watches).toEqual([watch]);
+    expect(backup.version).toBe(3);
   });
 
   const v2: Backup = {
@@ -72,7 +80,7 @@ describe('BackupService', () => {
     await service.restore(v2);
 
     expect(unitOfWork.run).toHaveBeenCalledTimes(1);
-    for (const repository of [transactions, rules, settingsRepository, workbooks, budgets, goals, recurring]) {
+    for (const repository of [transactions, rules, settingsRepository, workbooks, budgets, goals, recurring, watches]) {
       expect(repository.deleteAll).toHaveBeenCalled();
     }
     expect(transactions.saveMany).toHaveBeenCalledWith(v2.transactions);
@@ -82,6 +90,12 @@ describe('BackupService', () => {
     expect(budgets.saveMany).toHaveBeenCalledWith(v2.budgets);
     expect(recurring.saveMany).toHaveBeenCalledWith(v2.recurring);
     expect(goals.saveMany).toHaveBeenCalledWith([]); // v2 with no goals stays without goals
+    expect(watches.saveMany).toHaveBeenCalledWith([]); // a v2 file has no watches
+  });
+
+  it('restores the watches of a version 3 backup', async () => {
+    await service.restore({ ...v2, version: 3, watches: [watch] });
+    expect(watches.saveMany).toHaveBeenCalledWith([watch]);
   });
 
   it('rebuilds the Patrimônio goal and fills missing settings for a version 1 backup', async () => {

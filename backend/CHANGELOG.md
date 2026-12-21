@@ -4,6 +4,10 @@ Versions follow [semver](https://semver.org). Released with `npm run release -- 
 
 ## Unreleased
 
+- `POST /api/recurring/from-subscription` turns a detected subscription into a fixed bill and its entries into payments; statement review types a line as fixed when it matches an active fixed bill.
+- Settings accept `lastReportSeen` (`YYYY-MM`), the month whose "report ready" banner was last handled.
+- Watches ("Vigias"): `GET /api/watches`, `PUT /api/watches/:id` and `DELETE /api/watches/:id`. Backups are now version 3 and carry `watches`; versions 1 and 2 still restore (leaving no watches).
+
 ## 1.0.0 (2026-10-22)
 
 - NestJS 12 + MongoDB 8 API under `/api`, with no login (local use only).

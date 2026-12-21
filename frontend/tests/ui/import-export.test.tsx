@@ -145,7 +145,7 @@ describe('Exportar', () => {
     const [data, name] = vi.mocked(downloadBlob).mock.calls[0];
     expect(name).toBe('financas-backup-2026-10-22.json');
     const backup = JSON.parse(data as string);
-    expect(backup).toMatchObject({ app: 'finance-app', version: 2 });
+    expect(backup).toMatchObject({ app: 'finance-app', version: 3 });
     expect(backup.transactions.length).toBe((await liveTxs()).length);
     expect(backup.workbooks[0].dataBase64.length).toBeGreaterThan(100);
   });

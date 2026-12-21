@@ -15,6 +15,7 @@ import Budgets from './pages/Budgets';
 import Compare from './pages/Compare';
 import Goals from './pages/Goals';
 import Home from './pages/Home';
+import Report from './pages/Report';
 import SettingsPage from './pages/Settings';
 import Transactions from './pages/Transactions';
 import { useRoute } from './route';
@@ -147,12 +148,13 @@ function Main() {
         !status.error && <PageSkeleton />
       ) : (
         <div key={page} className="animate-page">
-        {page === 'home' && <Home year={year} month={month} colors={colors} onPage={setPage} onAdd={openAdd} onImport={openImport} onCategory={(category) => navigate({ page: 'transactions', category })} />}
+        {page === 'home' && <Home year={year} month={month} colors={colors} onPage={setPage} onAdd={openAdd} onImport={openImport} onCategory={(category) => navigate({ page: 'transactions', category })} onReport={(y, m) => navigate({ page: 'report', year: y, month: m })} />}
         {page === 'transactions' && <Transactions key={route.category ?? ''} year={year} month={month} initialCategory={route.category} onAdd={openAdd} onImportStatement={() => setStatement({ file: null })} />}
         {page === 'bills' && <Bills year={year} month={month} />}
         {page === 'budgets' && <Budgets year={year} month={month} />}
-        {page === 'goals' && <Goals year={year} />}
+        {page === 'goals' && <Goals year={year} colors={colors} />}
         {page === 'compare' && <Compare year={year} month={month} colors={colors} onImport={() => setImporting({ file: null, stay: true })} />}
+        {page === 'report' && <Report year={year} month={month} />}
         {page === 'settings' && <SettingsPage />}
         </div>
       )}

@@ -1,6 +1,6 @@
 import type { Transaction } from '@finance/shared';
-import { todayIso } from '../analytics/bills';
-import { markReceived, pendingReceivables, receivable } from '../analytics/receivables';
+import { todayIso } from '@finance/shared';
+import { markReceived, pendingReceivables, receivable } from '@finance/shared';
 import { saveTransaction } from '../api/repo';
 import { categoryIcon } from '../categories';
 import { useToday } from '../hooks';

@@ -1,6 +1,6 @@
-import { normalize, TX_TYPES, TYPE_LABELS, type Transaction, type TxType } from '@finance/shared';
+import { chargeAlerts, normalize, TX_TYPES, TYPE_LABELS, type Transaction, type TxType, receivable } from '@finance/shared';
 import { useMemo, useState } from 'react';
-import { receivable } from '../analytics/receivables';
+import { ALERT_LABEL, alertsById } from '../analytics/detectionCards';
 import { categoryIcon } from '../categories';
 import TransactionSheet from '../components/TransactionSheet';
 import { EmptyState, PageHeader } from '../components/ui';
@@ -18,6 +18,8 @@ export default function Transactions({ year, month, initialCategory = '', onAdd,
   onImportStatement: () => void;
 }) {
   const txs = useYearTransactions(year);
+  // January's double charges and first-time merchants look at last year too.
+  const lastYear = useYearTransactions(year - 1);
   const rules = useRules();
   const categories = useCategories(rules, txs);
   const [allMonths, setAllMonths] = useState(false);
@@ -28,6 +30,7 @@ export default function Transactions({ year, month, initialCategory = '', onAdd,
   const [tag, setTag] = useState('');
   const [editing, setEditing] = useState<Transaction | null>(null);
 
+  const alerts = useMemo(() => alertsById(chargeAlerts([...lastYear, ...txs], year, month)), [lastYear, txs, year, month]);
   const tags = useMemo(() => [...new Set(txs.flatMap((t) => t.tags))].sort(), [txs]);
   const q = normalize(search);
   const rows = txs
@@ -115,6 +118,9 @@ export default function Transactions({ year, month, initialCategory = '', onAdd,
                           {t.split && ` · Splitwise ÷${t.split.people} de ${eur.format(t.split.total)} · ${t.split.receivedOn ? 'recebido' : `a receber ${eur.format(receivable(t))}`}`}
                         </p>
                       </div>
+                      {alerts.has(t.id) && t.month === month && (
+                        <span className="text-warn" title={ALERT_LABEL[alerts.get(t.id)!.kind]} aria-label={ALERT_LABEL[alerts.get(t.id)!.kind]}>⚠</span>
+                      )}
                       <span className={`num text-sm font-semibold ${t.type === 'income' ? 'text-good' : ''}`}>
                         {t.type === 'income' ? '+' : '−'}{eur.format(t.amount)}
                       </span>

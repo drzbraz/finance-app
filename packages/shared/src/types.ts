@@ -74,6 +74,8 @@ export interface Settings {
   theme: ThemePref;
   /** year -> ISO time of the last xlsx export */
   lastExportAt: Record<number, string>;
+  /** "YYYY-MM" of the month in which the "report ready" banner was last dealt with. */
+  lastReportSeen?: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -125,6 +127,17 @@ export interface Goal {
   /** 'patrimony' = current value is patrimonyBR + patrimonyEU × rate; 'manual' = sum of contributions. */
   source: 'patrimony' | 'manual';
   contributions: GoalContribution[];
+  createdAt: string;
+}
+
+/** A user-made rule ("Vigia") that Pierre checks against the entries of the current period. */
+export interface Watch {
+  id: string;
+  name: string;
+  target: { kind: 'category' | 'tag' | 'text'; value: string };
+  period: 'week' | 'month' | 'year';
+  condition: { kind: 'over'; amount: number } | { kind: 'aboveUsual'; ratio: number } | { kind: 'anyCharge' };
+  active: boolean;
   createdAt: string;
 }
 

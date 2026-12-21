@@ -7,6 +7,7 @@ export const keys = {
   budgets: 'budgets',
   goals: 'goals',
   recurring: 'recurring',
+  watches: 'watches',
 } as const;
 
 export const TRANSACTIONS = 'transactions:';

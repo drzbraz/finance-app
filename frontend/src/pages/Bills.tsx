@@ -1,11 +1,11 @@
-import { categorize, newId, TYPE_LABELS } from '@finance/shared';
+import { categorize, newId, TYPE_LABELS, billsForMonth, isoDate, mergeRecurring, startedMonthTxs, startMonthTxs, type Bill, type BillBucket } from '@finance/shared';
 import { useMemo, useState } from 'react';
-import { billsForMonth, isoDate, mergeRecurring, startedMonthTxs, startMonthTxs, type Bill, type BillBucket } from '../analytics/bills';
 import { categoryIcon } from '../categories';
 import { useToast } from '../components/layout/Toast';
 import BillSheet from '../components/BillSheet';
 import Receivables from '../components/Receivables';
 import SpendingLimits from '../components/SpendingLimits';
+import Subscriptions from '../components/Subscriptions';
 import { EmptyState, PageHeader, PaidCheck, ProgressBar } from '../components/ui';
 import { useRules, useStoredRecurring, useToday, useYearTransactions } from '../hooks';
 import { eur, MONTH_NAMES } from '../util';
@@ -152,6 +152,8 @@ export default function Bills({ year, month }: { year: number; month: number }) 
       <div className="mb-5">
         <SpendingLimits txs={txs} year={year} month={month} />
       </div>
+
+      <Subscriptions />
 
       {recurring.length === 0 ? (
         <EmptyState

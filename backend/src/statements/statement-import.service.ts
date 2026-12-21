@@ -1,5 +1,6 @@
 import type { StatementPreview } from '@finance/shared';
 import { Injectable, UnprocessableEntityException } from '@nestjs/common';
+import { RecurringRepository } from '../recurring/recurring.repository.js';
 import { RulesRepository } from '../rules/rules.repository.js';
 import { TransactionsRepository } from '../transactions/transactions.repository.js';
 import type { ParsedStatement } from './domain/activobank.js';
@@ -12,6 +13,7 @@ export class StatementImportService {
   constructor(
     private readonly transactions: TransactionsRepository,
     private readonly rules: RulesRepository,
+    private readonly recurring: RecurringRepository,
   ) {}
 
   /**
@@ -21,8 +23,8 @@ export class StatementImportService {
   async preview(file: UploadedStatement): Promise<StatementPreview> {
     const statement = await this.read(file);
     const years = [...new Set([statement.from, statement.to].map((d) => Number(d.slice(0, 4))))];
-    const [rules, ...byYear] = await Promise.all([this.rules.findAll(), ...years.map((y) => this.transactions.findLiveByYear(y))]);
-    const rows = reviewStatement(statement, rules, byYear.flat());
+    const [rules, recurring, ...byYear] = await Promise.all([this.rules.findAll(), this.recurring.findAll(), ...years.map((y) => this.transactions.findLiveByYear(y))]);
+    const rows = reviewStatement(statement, rules, byYear.flat(), recurring);
     return { bank: statement.bank, fileName: file.fileName, from: statement.from, to: statement.to, rows };
   }
 

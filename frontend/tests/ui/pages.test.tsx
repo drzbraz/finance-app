@@ -84,7 +84,7 @@ describe('Orçamentos', () => {
 });
 
 describe('Metas', () => {
-  const show = () => setup(<Goals year={2026} />);
+  const show = () => setup(<Goals year={2026} colors={chartColors('light')} />);
 
   it('creates a goal, adds a contribution and shows the progress', async () => {
     const { user } = show();

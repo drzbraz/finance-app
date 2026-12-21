@@ -1,25 +1,20 @@
-import { TYPE_LABELS } from '@finance/shared';
-import { useMemo, useState } from 'react';
-import { cumulative, saldo, totalsByType } from '../analytics/aggregate';
-import { mergeRecurring, upcomingBills } from '../analytics/bills';
-import { budgetStatus } from '../analytics/budgets';
-import { monthPace, moneyFlow } from '../analytics/flow';
-import { freeToSpend } from '../analytics/free';
-import { goalStatus } from '../analytics/goals';
-import { forecastMonth, insights, type InsightTone } from '../analytics/insights';
-import { byCategory, savingsRate, savingsRateYTD, topExpenses } from '../analytics/metrics';
+import { TYPE_LABELS, cumulative, saldo, totalsByType, mergeRecurring, upcomingBills, budgetStatus, monthPace, moneyFlow, freeToSpend, goalStatus, chargeAlerts, forecastMonth, insights, monthHealth, trends, evaluateWatches, type InsightTone, byCategory, savingsRate, savingsRateYTD, topExpenses, pendingReceivables, receivableTotal, unusualCategories } from '@finance/shared';
+import { useMemo, useRef, useState } from 'react';
+import { healthText } from '../analytics/healthLine';
+import { detectionCards, mergeCards, watchCards, type DetectionCard } from '../analytics/detectionCards';
 import { categoryIcon } from '../categories';
 import { CategoryBars, CumulativeChart, MoneyFlowChart, PaceChart, SavingsRateChart, SpendStackChart, type MonthRow } from '../components/charts';
 import type { PageId } from '../components/layout/nav';
 import { EmptyState, PaidCheck, ProgressBar } from '../components/ui';
-import { useBudgets, useGoals, useSettings, useStoredRecurring, useToday, useYearTransactions } from '../hooks';
+import { useBudgets, useGoals, useSettings, useStoredRecurring, useSubscriptions, useToday, useWatches, useYearTransactions } from '../hooks';
 import type { ChartColors } from '../theme';
 import { brl, eur, MONTH_LABELS, MONTH_NAMES, pct } from '../util';
-import { saveTransactions } from '../api/repo';
-import { pendingReceivables, receivableTotal } from '../analytics/receivables';
-import { unusualCategories } from '../analytics/unusual';
+import { keys } from '../api/keys';
+import { useQuery } from '../api/store';
+import { fetchSettings, saveSettings, saveTransactions } from '../api/repo';
 import { FreeBreakdown, Kpi, Section } from '../components/home/parts';
 import Receivables from '../components/Receivables';
+import TransactionSheet from '../components/TransactionSheet';
 import SpendCalendar from '../components/SpendCalendar';
 import Unusual from '../components/Unusual';
 
@@ -32,6 +27,8 @@ interface Props {
   onImport: () => void;
   /** Opens Transações on one category of the month. */
   onCategory?: (category: string) => void;
+  /** Opens Relatório on a month. */
+  onReport?: (year: number, month: number) => void;
 }
 
 const TONE: Record<InsightTone, string> = {
@@ -41,7 +38,20 @@ const TONE: Record<InsightTone, string> = {
   bad: 'border-bad/30 bg-bad/5',
 };
 
-export default function Home({ year, month, colors, onPage, onAdd, onImport, onCategory }: Props) {
+const HEALTH_TONE = {
+  good: 'border-good/30 bg-good/5 text-good',
+  attention: 'border-warn/30 bg-warn/5 text-warn',
+  bad: 'border-bad/30 bg-bad/5 text-bad',
+} as const;
+
+/** What clicking a detection card does: open its entry, or go to Contas. */
+function cardAction(c: DetectionCard, open: (id: string) => void, onPage: (p: PageId) => void): (() => void) | undefined {
+  if (c.transactionId) return () => open(c.transactionId!);
+  if (c.page) return () => onPage(c.page!);
+  return undefined;
+}
+
+export default function Home({ year, month, colors, onPage, onAdd, onImport, onCategory, onReport }: Props) {
   const txs = useYearTransactions(year);
   // January compares with the end of last year.
   const lastYear = useYearTransactions(year - 1);
@@ -50,12 +60,19 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
   const todayYear = today.getFullYear();
   const todayTxs = useYearTransactions(todayYear);
   const todayNextYear = useYearTransactions(todayYear + 1);
+  const todayLastYear = useYearTransactions(todayYear - 1);
   const settings = useSettings();
+  // Without the stored settings the banner could flash for a report already dealt with.
+  const settingsLoaded = useQuery(keys.settings, fetchSettings) !== undefined;
   const budgets = useBudgets();
   const goals = useGoals();
+  const watches = useWatches();
   const stored = useStoredRecurring();
   const [catScope, setCatScope] = useState<'month' | 'year'>('month');
   const [showFree, setShowFree] = useState(false);
+  const [opened, setOpened] = useState<string | null>(null);
+  const subscriptions = useSubscriptions();
+  const cardsRef = useRef<HTMLDivElement>(null);
 
   const t = useMemo(() => totalsByType(txs), [txs]);
   const recurring = useMemo(() => mergeRecurring(txs, stored, month), [txs, stored, month]);
@@ -63,7 +80,20 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
   const withLastYear = useMemo(() => [...lastYear, ...txs], [lastYear, txs]);
   const forecast = forecastMonth(withLastYear, recurring, year, month, today);
   const free = freeToSpend(txs, recurring, budgets, year, month, today);
-  const cards = insights({ txs, budgets, recurring, settings, year, month, today }).slice(0, 4);
+  const isTodayMonth = year === todayYear && month === today.getMonth() + 1;
+  const cards = mergeCards(
+    insights({ txs, prevYearTxs: lastYear, budgets, recurring, settings, year, month, today }),
+    detectionCards({
+      alerts: chargeAlerts(withLastYear, year, month),
+      // Subscriptions are about now: only on today's month (Contas always shows them).
+      subscriptions: isTodayMonth ? subscriptions.items : [],
+      trends: trends(withLastYear, budgets, year, month, today),
+    }),
+    // Watches are about now (like subscriptions): only on today's month, over today's year.
+    isTodayMonth ? watchCards(evaluateWatches(watches, [...todayLastYear, ...todayTxs], today)) : [],
+  );
+  const health = monthHealth({ txs, prevYearTxs: lastYear, budgets, recurring, settings, year, month, today });
+  const openedTx = opened ? withLastYear.find((t) => t.id === opened) : undefined;
   const rates = savingsRate(t);
   const ytd = savingsRateYTD(t, month);
   const bal = saldo(t);
@@ -85,8 +115,36 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
   const monthSaldo = bal[month - 1] - receivableTotal(txs, month);
   const recent = [...txs].sort((a, b) => (b.updatedAt ?? b.date ?? '').localeCompare(a.updatedAt ?? a.date ?? '')).slice(0, 5);
 
+  // "O relatório de <mês> está pronto": once per month, when the month before today has entries.
+  const thisMonthKey = `${todayYear}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+  const reportYear = today.getMonth() === 0 ? todayYear - 1 : todayYear;
+  const reportMonth = today.getMonth() === 0 ? 12 : today.getMonth();
+  const reportReady =
+    settingsLoaded &&
+    settings.lastReportSeen !== thisMonthKey &&
+    [...todayLastYear, ...todayTxs].some((x) => x.year === reportYear && x.month === reportMonth);
+
+  const banner = reportReady && (
+    <section aria-label="Relatório pronto" className="animate-in flex flex-wrap items-center gap-3 rounded-2xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm">
+      <span aria-hidden>📄</span>
+      <span className="flex-1 font-medium">O relatório de {MONTH_NAMES[reportMonth - 1]} está pronto</span>
+      <button
+        className="btn-primary"
+        onClick={() => {
+          void saveSettings({ lastReportSeen: thisMonthKey });
+          onReport?.(reportYear, reportMonth);
+        }}
+      >
+        Abrir
+      </button>
+      <button className="btn-ghost px-2 py-1" aria-label="Fechar aviso do relatório" onClick={() => void saveSettings({ lastReportSeen: thisMonthKey })}>✕</button>
+    </section>
+  );
+
   if (txs.length === 0) {
     return (
+      <div className="space-y-4">
+      {banner}
       <EmptyState
         icon="👋"
         title={`Nada em ${year} ainda`}
@@ -98,6 +156,7 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
           </div>
         }
       />
+      </div>
     );
   }
 
@@ -115,6 +174,14 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
 
   return (
     <div className="space-y-4">
+      <button
+        className={`w-full rounded-2xl border px-4 py-3 text-left text-sm font-medium ${HEALTH_TONE[health.level]}`}
+        onClick={() => cardsRef.current?.scrollIntoView({ behavior: 'smooth' })}
+      >
+        {healthText(health)}
+      </button>
+
+      {banner}
       <div>
         <h1 className="text-2xl font-bold tracking-tight">{MONTH_NAMES[month - 1]} {year}</h1>
         <p className="text-sm text-ink-2">{forecast.isForecast ? 'Mês em andamento: previsões com base no seu ritmo.' : 'Resumo do mês.'}</p>
@@ -180,19 +247,30 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
         </Section>
       )}
 
+      <div ref={cardsRef}>
       {cards.length > 0 && (
         <div className="grid gap-3 md:grid-cols-2">
-          {cards.map((c) => (
-            <div key={c.id} className={`flex gap-3 rounded-2xl border p-4 ${TONE[c.tone]}`}>
-              <span className="text-xl" aria-hidden>{c.icon}</span>
-              <div>
-                <p className="text-sm font-semibold">{c.title}</p>
-                {c.detail && <p className="mt-0.5 text-xs text-ink-2">{c.detail}</p>}
-              </div>
-            </div>
-          ))}
+          {cards.map((c) => {
+            const body = (
+              <>
+                <span className="text-xl" aria-hidden>{c.icon}</span>
+                <div>
+                  <p className="text-sm font-semibold">{c.title}</p>
+                  {c.detail && <p className="mt-0.5 text-xs text-ink-2">{c.detail}</p>}
+                </div>
+              </>
+            );
+            const cls = `flex gap-3 rounded-2xl border p-4 ${TONE[c.tone]}`;
+            const go = cardAction(c, setOpened, onPage);
+            return go ? (
+              <button key={c.id} className={`${cls} text-left transition hover:brightness-95`} onClick={go}>{body}</button>
+            ) : (
+              <div key={c.id} className={cls}>{body}</div>
+            );
+          })}
         </div>
       )}
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title="Orçamentos" action={<button className="btn-ghost px-2 py-1 text-xs" onClick={() => onPage('budgets')}>{budgetRows.length ? 'Ver todos' : 'Definir'}</button>}>
@@ -332,6 +410,7 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
           </ul>
         </Section>
       </div>
+      {openedTx && <TransactionSheet key={openedTx.id} tx={openedTx} history={withLastYear} onClose={() => setOpened(null)} />}
     </div>
   );
 }

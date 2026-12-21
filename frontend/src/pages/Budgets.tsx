@@ -1,10 +1,10 @@
-import { useState } from 'react';
-import { budgetStatus, suggestBudgets } from '../analytics/budgets';
-import { byCategory } from '../analytics/metrics';
+import { useMemo, useState } from 'react';
+import { budgetStatus, suggestBudgets, trends, byCategory } from '@finance/shared';
 import { categoryIcon } from '../categories';
 import { useToast } from '../components/layout/Toast';
+import Trends from '../components/Trends';
 import { PageHeader, ProgressBar } from '../components/ui';
-import { useBudgets, useCategories, useRules, useYearTransactions } from '../hooks';
+import { useBudgets, useCategories, useRules, useToday, useYearTransactions } from '../hooks';
 import { eur, MONTH_NAMES } from '../util';
 import { deleteBudgets, saveBudget, saveBudgets } from '../api/repo';
 
@@ -12,12 +12,15 @@ const STATE_LABEL = { ok: 'Dentro do limite', warning: 'Atenção: 80% usado', o
 
 export default function Budgets({ year, month }: { year: number; month: number }) {
   const txs = useYearTransactions(year);
+  const lastYear = useYearTransactions(year - 1);
   const budgets = useBudgets();
+  const today = useToday();
   const rules = useRules();
   const categories = useCategories(rules, txs).filter((c) => c !== 'Receita' && c !== 'Investimento');
   const toast = useToast();
   const [adding, setAdding] = useState('');
 
+  const trending = useMemo(() => trends([...lastYear, ...txs], budgets, year, month, today), [lastYear, txs, budgets, year, month, today]);
   const status = budgetStatus(txs, budgets, month);
   const spentNoBudget = byCategory(txs, month).filter((c) => !budgets.some((b) => b.category === c.category));
   const totalLimit = status.reduce((a, b) => a + b.limit, 0);
@@ -76,6 +79,8 @@ export default function Budgets({ year, month }: { year: number; month: number }
           ))}
         </div>
       )}
+
+      <Trends trends={trending} />
 
       <section className="card">
         <h2 className="mb-3 text-sm font-semibold">Adicionar orçamento</h2>

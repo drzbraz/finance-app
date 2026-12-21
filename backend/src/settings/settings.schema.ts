@@ -13,6 +13,7 @@ export class SettingsRecord {
   @Prop({ type: Number }) savingsRateTarget!: number;
   @Prop({ type: String, enum: ['system', 'light', 'dark'] }) theme!: ThemePref;
   @Prop({ type: Object, default: {} }) lastExportAt!: Record<string, string>;
+  @Prop({ type: String }) lastReportSeen?: string;
 }
 
 export const SettingsSchema = SchemaFactory.createForClass(SettingsRecord);

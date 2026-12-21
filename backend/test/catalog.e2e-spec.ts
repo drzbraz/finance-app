@@ -136,6 +136,30 @@ describe('catalog endpoints', () => {
       expect(txs).toEqual([expect.objectContaining({ id: 'a', description: 'Renda', updatedAt: expect.any(String) })]);
     });
 
+    it('turns a subscription into a bill and converts its entries; an unknown id rolls everything back (404)', async () => {
+      const body = { key: 'netflix', description: 'Netflix', expectedAmount: 15.99, dueDay: 12, transactionIds: ['n1', 'n2'] };
+      await api(app).put('/api/transactions/n1').send(tx({ id: 'n1', description: 'NETFLIX.COM' }));
+      await api(app).put('/api/transactions/n2').send(tx({ id: 'n2', description: 'NETFLIX.COM' }));
+
+      await api(app).post('/api/recurring/from-subscription').send({ ...body, transactionIds: ['n1', 'ghost'] }).expect(404);
+      await api(app).get('/api/recurring').expect(200, []);
+
+      await api(app).post('/api/recurring/from-subscription').send(body).expect(204);
+      const items = (await api(app).get('/api/recurring')).body;
+      expect(items).toEqual([{ key: 'fixed|Netflix', type: 'fixed', description: 'Netflix', expectedAmount: 15.99, dueDay: 12, active: true, removed: false }]);
+      const txs = (await api(app).get('/api/transactions?year=2026')).body;
+      expect(txs).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'n1', type: 'fixed', description: 'Netflix', updatedAt: expect.any(String) })]));
+    });
+
+    it('rejects a subscription conversion with missing or invalid fields (400)', async () => {
+      const ok = { key: 'netflix', description: 'Netflix', expectedAmount: 15.99, transactionIds: ['a'] };
+      await api(app).post('/api/recurring/from-subscription').send({}).expect(400);
+      await api(app).post('/api/recurring/from-subscription').send({ ...ok, description: '' }).expect(400);
+      await api(app).post('/api/recurring/from-subscription').send({ ...ok, expectedAmount: 0 }).expect(400);
+      await api(app).post('/api/recurring/from-subscription').send({ ...ok, transactionIds: [] }).expect(400);
+      await api(app).post('/api/recurring/from-subscription').send({ ...ok, dueDay: 40 }).expect(400);
+    });
+
     it('removes a line by tombstoning it; unknown keys answer 404', async () => {
       await api(app).put(path).send(rent);
       await api(app).delete(path).expect(204);

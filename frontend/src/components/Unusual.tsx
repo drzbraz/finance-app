@@ -1,4 +1,4 @@
-import type { Unusual as UnusualRow } from '../analytics/unusual';
+import type { Unusual as UnusualRow } from '@finance/shared';
 import { categoryIcon } from '../categories';
 import { eur, pct } from '../util';
 

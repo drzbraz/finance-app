@@ -1,12 +1,14 @@
 import { newId, parseLooseNumber, type Goal } from '@finance/shared';
 import { useMemo, useState } from 'react';
-import { totalsByType } from '../analytics/aggregate';
-import { goalStatus } from '../analytics/goals';
+import { totalsByType } from '@finance/shared';
+import { goalStatus } from '@finance/shared';
 import { useToast } from '../components/layout/Toast';
 import { EmptyState, Modal, PageHeader, ProgressBar } from '../components/ui';
 import { useGoals, useSettings, useToday, useYearTransactions } from '../hooks';
 import { brl, eur, pct } from '../util';
 import { deleteGoal, saveGoal } from '../api/repo';
+import Projection from '../components/Projection';
+import type { ChartColors } from '../theme';
 
 const fmt = (g: Goal) => (g.currency === 'BRL' ? brl : eur);
 
@@ -15,7 +17,7 @@ function monthLabel(ym: string): string {
   return new Date(y, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
 }
 
-export default function Goals({ year }: { year: number }) {
+export default function Goals({ year, colors }: { year: number; colors: ChartColors }) {
   const goals = useGoals();
   const settings = useSettings();
   const txs = useYearTransactions(year);
@@ -77,6 +79,7 @@ export default function Goals({ year }: { year: number }) {
           })}
         </div>
       )}
+      <Projection colors={colors} />
       {form && <GoalForm goal={form} onClose={() => setForm(null)} />}
       {contrib && <ContributionForm goal={contrib} onClose={() => setContrib(null)} />}
     </div>

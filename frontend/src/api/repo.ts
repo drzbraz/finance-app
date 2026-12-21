@@ -5,6 +5,7 @@ import {
   type Budget,
   type CategoryRule,
   type Goal,
+  type Watch,
   type ImportPreview,
   type ImportSummary,
   type RecurringItem,
@@ -31,6 +32,7 @@ export const fetchRules = () => request<CategoryRule[]>('GET', '/rules');
 export const fetchSettings = () => request<Settings>('GET', '/settings');
 export const fetchBudgets = () => request<Budget[]>('GET', '/budgets');
 export const fetchGoals = () => request<Goal[]>('GET', '/goals');
+export const fetchWatches = () => request<Watch[]>('GET', '/watches');
 export const fetchRecurring = () => request<RecurringItem[]>('GET', '/recurring');
 
 // ---- transactions ----
@@ -119,6 +121,16 @@ export async function saveGoal(goal: Goal): Promise<void> {
   await invalidate(keys.goals);
 }
 
+export async function saveWatch(watch: Watch): Promise<void> {
+  await request('PUT', `/watches/${encode(watch.id)}`, watch);
+  await invalidate(keys.watches);
+}
+
+export async function deleteWatch(id: string): Promise<void> {
+  await request('DELETE', `/watches/${encode(id)}`);
+  await invalidate(keys.watches);
+}
+
 export async function deleteGoal(id: string): Promise<void> {
   await request('DELETE', `/goals/${encode(id)}`);
   await invalidate(keys.goals);
@@ -132,6 +144,21 @@ export async function saveRecurring(item: RecurringItem): Promise<void> {
 /** Saves an edited line; a rename tombstones the old key and saves the re-labelled `renamed` entries. */
 export async function updateRecurring(previous: RecurringItem | null, next: RecurringItem, renamed: Transaction[]): Promise<void> {
   await request('POST', '/recurring/update', { previous, next, renamed });
+  await invalidate(keys.recurring, TRANSACTIONS);
+}
+
+/** What the server needs to turn a detected subscription into a fixed bill (see `POST /recurring/from-subscription`). */
+export interface SubscriptionBill {
+  key: string;
+  description: string;
+  expectedAmount: number;
+  dueDay?: number;
+  transactionIds: string[];
+}
+
+/** Creates the fixed bill and converts the listed entries into its payments, in one server transaction. */
+export async function createBillFromSubscription(input: SubscriptionBill): Promise<void> {
+  await request('POST', '/recurring/from-subscription', input);
   await invalidate(keys.recurring, TRANSACTIONS);
 }
 

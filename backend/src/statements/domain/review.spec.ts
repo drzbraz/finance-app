@@ -1,4 +1,4 @@
-import { defaultRules, type CategoryRule } from '@finance/shared';
+import { defaultRules, type CategoryRule, type RecurringItem } from '@finance/shared';
 import { tx } from '../../testing/factories.js';
 import type { ParsedStatement, StatementEntry } from './activobank.js';
 import { reviewStatement } from './review.js';
@@ -20,10 +20,33 @@ const statement = (...entries: StatementEntry[]): ParsedStatement => ({
   entries,
 });
 
-const review = (entries: StatementEntry[], existing = [tx({ year: 1999 })], rules: CategoryRule[] = defaultRules()) =>
-  reviewStatement(statement(...entries), rules, existing);
+const review = (entries: StatementEntry[], existing = [tx({ year: 1999 })], rules: CategoryRule[] = defaultRules(), recurring: RecurringItem[] = []) =>
+  reviewStatement(statement(...entries), rules, existing, recurring);
 
 describe('reviewStatement', () => {
+  describe('lines matching a fixed bill', () => {
+    const bill = (o: Partial<RecurringItem> = {}): RecurringItem => ({ key: 'fixed|Claude (Anthropic)', type: 'fixed', description: 'Claude (Anthropic)', active: true, ...o });
+    const line = () => [entry('COMPRA 1254 ANTHROPIC CLAUDE SUB DUBLIN 4 IE', 22.14)];
+    const typeWith = (item: RecurringItem) => review(line(), undefined, undefined, [item])[0].transaction;
+
+    it("a line matching a fixed bill is typed fixed with the bill's name", () => {
+      expect(typeWith(bill({ description: 'claude  (anthropic)' }))).toMatchObject({ type: 'fixed', description: 'claude  (anthropic)' });
+    });
+
+    it('ignores removed, inactive and non-fixed bills and lines that do not match', () => {
+      expect(typeWith(bill({ removed: true })).type).toBe('variable');
+      expect(typeWith(bill({ active: false })).type).toBe('variable');
+      expect(typeWith(bill({ type: 'variable' })).type).toBe('variable');
+      expect(typeWith(bill({ description: 'Netflix' })).type).toBe('variable');
+      expect(typeWith(bill({ description: '' })).type).toBe('variable');
+    });
+
+    it('leaves money in alone', () => {
+      const [row] = review([entry('TRF DE ANA', 22.14, { direction: 'credit' })], undefined, undefined, [bill({ description: 'Trf de Ana' })]);
+      expect(row.transaction.type).toBe('income');
+    });
+  });
+
   it('records a purchase with a known category right away, dated and in its month', () => {
     const [row] = review([entry('COMPRA 1254 CONTINENTE 4435-665 BAG CONTACTLESS', 29.23)]);
     expect(row.doubts).toEqual([]);

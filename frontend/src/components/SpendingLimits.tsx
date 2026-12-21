@@ -1,7 +1,7 @@
 import { parseLooseNumber, type Transaction } from '@finance/shared';
 import { useState } from 'react';
-import { daysInMonth } from '../analytics/bills';
-import { budgetStatus } from '../analytics/budgets';
+import { daysInMonth } from '@finance/shared';
+import { budgetStatus } from '@finance/shared';
 import { categoryIcon } from '../categories';
 import { useBudgets, useCategories, useRules, useToday } from '../hooks';
 import { eur, MONTH_NAMES } from '../util';

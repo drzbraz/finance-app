@@ -61,4 +61,28 @@ describe('RecurringService', () => {
     recurring.findByKey.mockResolvedValue(null);
     await expect(service.remove('x')).rejects.toBeInstanceOf(NotFoundException);
   });
+
+  describe('fromSubscription', () => {
+    const input = { key: 'netflix', description: 'Netflix', expectedAmount: 15.99, dueDay: 12, transactionIds: ['a', 'b'] };
+
+    it('creates the bill and converts the entries in one transaction', async () => {
+      const found = [tx({ id: 'a', description: 'NETFLIX.COM' }), tx({ id: 'b', description: 'Netflix PT' })];
+      transactions.findByIds.mockResolvedValue(found);
+
+      await service.fromSubscription(input);
+
+      expect(recurring.save).toHaveBeenCalledWith({
+        key: 'fixed|Netflix', type: 'fixed', description: 'Netflix', expectedAmount: 15.99, dueDay: 12, active: true, removed: false,
+      });
+      expect(transactions.saveMany).toHaveBeenCalledWith(found.map((t) => ({ ...t, type: 'fixed', description: 'Netflix', updatedAt: FIXED_NOW })));
+      expect(unitOfWork.run).toHaveBeenCalledTimes(1);
+    });
+
+    it('rolls back both if a transaction id is unknown (404), writing nothing', async () => {
+      transactions.findByIds.mockResolvedValue([tx({ id: 'a' })]);
+      await expect(service.fromSubscription(input)).rejects.toBeInstanceOf(NotFoundException);
+      expect(recurring.save).not.toHaveBeenCalled();
+      expect(transactions.saveMany).not.toHaveBeenCalled();
+    });
+  });
 });

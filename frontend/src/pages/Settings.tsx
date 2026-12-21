@@ -1,6 +1,7 @@
 import type { Settings, ThemePref } from '@finance/shared';
 import { useState } from 'react';
 import { useToast } from '../components/layout/Toast';
+import Watches from '../components/Watches';
 import { PageHeader, Segmented } from '../components/ui';
 import { useRules, useSettings, useYears } from '../hooks';
 import { deleteRule, deleteYear, saveSettings } from '../api/repo';
@@ -65,6 +66,8 @@ export default function SettingsPage() {
               options={[{ value: 'system', label: '🌓 Automático' }, { value: 'light', label: '☀️ Claro' }, { value: 'dark', label: '🌙 Escuro' }]}
             />
           </section>
+
+          <Watches />
 
           <section className="card">
             <h2 className="mb-1 text-sm font-semibold">Suas regras de categoria</h2>
