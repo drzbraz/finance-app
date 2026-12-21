@@ -26,15 +26,15 @@ describe('project_patrimony', () => {
     expect(result).toEqual(projectPatrimony({ settings: full, txs: [...last, ...thisYear], today: TODAY, months: 12 }));
   });
 
-  it('goes up to 120 months', async () => {
-    expect((await make().run({ months: 120, extraMonthly: null, annualReturn: null }, { today: TODAY })).points).toHaveLength(120);
+  it('goes up to 60 months', async () => {
+    expect((await make().run({ months: 60, extraMonthly: null, annualReturn: null }, { today: TODAY })).points).toHaveLength(60);
   });
 
   it('has the documented schema', () => {
     expect(make()).toMatchObject({
       name: 'project_patrimony',
       kind: 'read',
-      inputSchema: { additionalProperties: false, required: ['months', 'extraMonthly', 'annualReturn'], properties: { months: { minimum: 12, maximum: 120 } } },
+      inputSchema: { additionalProperties: false, required: ['months', 'extraMonthly', 'annualReturn'], properties: { months: { minimum: 12, maximum: 60 } } },
     });
   });
 });

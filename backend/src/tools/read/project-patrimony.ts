@@ -13,9 +13,9 @@ export function projectPatrimonyTool(deps: ToolDeps): ToolDef<ProjectInput, Proj
     name: 'project_patrimony',
     kind: 'read',
     description:
-      'Where the patrimony could be in 12 to 120 months, from the usual monthly saving (last 6 months). extraMonthly is an extra EUR per month (null = 0); annualReturn is a fraction per year (0.05 is 5%, null = 0, minimum -0.99).',
+      'Where the patrimony could be in 12 to 60 months, from the usual monthly saving (last 6 months). extraMonthly is an extra EUR per month (null = 0); annualReturn is a fraction per year (0.05 is 5%, null = 0, minimum -0.99). Amounts are EUR.',
     inputSchema: strictObject({
-      months: { type: 'integer', minimum: 12, maximum: 120 },
+      months: { type: 'integer', minimum: 12, maximum: 60 },
       extraMonthly: { type: ['number', 'null'] },
       annualReturn: { type: ['number', 'null'], minimum: -0.99 },
     }),
@@ -25,7 +25,7 @@ export function projectPatrimonyTool(deps: ToolDeps): ToolDef<ProjectInput, Proj
         settings,
         txs: [...lastYear, ...txs],
         today,
-        months: months as 12,
+        months,
         extraMonthly: extraMonthly ?? 0,
         annualReturn: annualReturn ?? 0,
       });

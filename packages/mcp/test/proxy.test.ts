@@ -27,16 +27,18 @@ describe('listTools', () => {
     ]);
   });
 
-  it('fails with the start-the-app hint when the app is not running', async () => {
+  it('returns an empty list, not an error, when the app is not running yet', async () => {
     const { proxy } = setup(() => {
       throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } });
     });
-    await expect(proxy.listTools()).rejects.toThrow(/npm run up/);
+    await expect(proxy.listTools()).resolves.toEqual([]);
+    proxy.stop();
   });
 
-  it('fails when the API answers with an error status', async () => {
+  it('returns an empty list when the API answers with an error status', async () => {
     const { proxy } = setup(() => json({ message: 'boom' }, 500));
-    await expect(proxy.listTools()).rejects.toThrow(/500/);
+    await expect(proxy.listTools()).resolves.toEqual([]);
+    proxy.stop();
   });
 });
 
@@ -48,6 +50,11 @@ describe('callTool', () => {
     expect(call[1]).toMatchObject({ method: 'POST', body: JSON.stringify({ year: 2026 }) });
     expect(result.isError).toBeUndefined();
     expect(JSON.parse((result.content[0] as { text: string }).text)).toEqual({ income: 10 });
+  });
+
+  it('returns compact JSON, not pretty-printed', async () => {
+    const { proxy } = setup((url) => (url === `${API}/tools` ? json(catalog) : json({ a: { b: [1, 2] } })));
+    expect(((await proxy.callTool('totals', {})).content[0] as { text: string }).text).toBe('{"a":{"b":[1,2]}}');
   });
 
   it('sends a write call to /apply', async () => {
@@ -132,7 +139,8 @@ describe('request options', () => {
     const { proxy } = setup(() => {
       throw Object.assign(new Error('aborted'), { name });
     });
-    await expect(proxy.listTools()).rejects.toThrow(/timed out/);
+    await expect(proxy.listTools()).resolves.toEqual([]);
+    proxy.stop();
     const result = await proxy.callTool('totals', {});
     expect(result.isError).toBe(true);
     expect((result.content[0] as { text: string }).text).toMatch(/timed out/);
@@ -142,7 +150,9 @@ describe('request options', () => {
     const { proxy } = setup(() => {
       throw Object.assign(new TypeError('fetch failed'), { cause: { code } });
     });
-    await expect(proxy.listTools()).rejects.toThrow(/npm run up/);
+    await expect(proxy.listTools()).resolves.toEqual([]);
+    proxy.stop();
+    expect(((await proxy.callTool('totals', {})).content[0] as { text: string }).text).toMatch(/npm run up/);
   });
 });
 
@@ -166,5 +176,111 @@ describe('resolveApi', () => {
   it('rejects something that is not a URL and non-http protocols', () => {
     expect(() => resolveApi('not a url')).toThrow(/FINANCE_API/);
     expect(() => resolveApi('ftp://127.0.0.1/api')).toThrow(/http/);
+  });
+});
+
+
+describe('start-order resilience', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const refused = () => Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } });
+
+  function flaky() {
+    let up = false;
+    const onListChanged = vi.fn();
+    const fetchMock = vi.fn(async (url: string | URL | Request) => {
+      if (!up) throw refused();
+      return String(url) === `${API}/tools` ? json(catalog) : json({ ok: true });
+    });
+    const proxy = createProxy({ api: API, fetch: fetchMock as unknown as typeof fetch, onListChanged });
+    return { proxy, fetchMock, onListChanged, start: () => (up = true), stop: () => (up = false) };
+  }
+
+  it('retries every 10s while the app is down, then notifies once and stops retrying', async () => {
+    const { proxy, fetchMock, onListChanged, start } = flaky();
+    expect(await proxy.listTools()).toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(onListChanged).not.toHaveBeenCalled();
+    start();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(onListChanged).toHaveBeenCalledTimes(1);
+    const calls = fetchMock.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(fetchMock).toHaveBeenCalledTimes(calls);
+    expect((await proxy.listTools()).map((t) => t.name)).toEqual(['totals', 'save_thing']);
+    expect(onListChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not start a second retry loop on repeated failing lists', async () => {
+    const { proxy, fetchMock } = flaky();
+    await proxy.listTools();
+    await proxy.listTools();
+    fetchMock.mockClear();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    proxy.stop();
+  });
+
+  it('keeps serving the last good catalog when the app goes away', async () => {
+    const { proxy, start, stop, onListChanged } = flaky();
+    start();
+    const first = await proxy.listTools();
+    stop();
+    expect(await proxy.listTools()).toEqual(first);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(onListChanged).not.toHaveBeenCalled();
+  });
+
+  it('notifies when a call finds the catalog changed (a tool the client has not seen), not for an identical one', async () => {
+    let body: unknown = catalog;
+    const onListChanged = vi.fn();
+    const fetchMock = vi.fn(async () => json(body));
+    const proxy = createProxy({ api: API, fetch: fetchMock as unknown as typeof fetch, onListChanged });
+    await proxy.listTools();
+    await proxy.callTool('nope', {});
+    expect(onListChanged).not.toHaveBeenCalled(); // same catalog again
+    body = [...catalog, { name: 'fresh', description: 'New', kind: 'read', inputSchema: schema }];
+    const result = await proxy.callTool('fresh', {});
+    expect(result.isError).toBeUndefined();
+    expect(onListChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers an unknown tool with the start-the-app hint while the catalog is empty', async () => {
+    const { proxy } = flaky();
+    await proxy.listTools();
+    const result = await proxy.callTool('totals', {});
+    expect(result.isError).toBe(true);
+    expect((result.content[0] as { text: string }).text).toMatch(/npm run up/);
+    proxy.stop();
+  });
+
+  it('uses the hint for an unknown tool when the app answers with an empty catalog', async () => {
+    const { proxy } = setup((url) => (url === `${API}/tools` ? json([]) : json({})));
+    const result = await proxy.callTool('totals', {});
+    expect(result.isError).toBe(true);
+    expect((result.content[0] as { text: string }).text).toMatch(/npm run up/);
+  });
+
+  it('stop() ends the retry loop', async () => {
+    const { proxy, fetchMock } = flaky();
+    await proxy.listTools();
+    proxy.stop();
+    fetchMock.mockClear();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('a call that loads the catalog first time also stops the retry loop and notifies', async () => {
+    const { proxy, fetchMock, onListChanged, start } = flaky();
+    await proxy.listTools();
+    start();
+    await proxy.callTool('totals', {});
+    expect(onListChanged).toHaveBeenCalledTimes(1);
+    fetchMock.mockClear();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

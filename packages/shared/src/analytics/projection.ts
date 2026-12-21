@@ -6,7 +6,7 @@ export interface ProjectionInput {
   /** This year's and last year's entries (more years are welcome). */
   txs: Transaction[];
   today: Date;
-  months: 12 | 24 | 36 | 60;
+  months: number;
   extraMonthly?: number;
   /** Fraction per year: 0.05 is 5%. Default 0. */
   annualReturn?: number;

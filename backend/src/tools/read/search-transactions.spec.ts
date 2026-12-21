@@ -26,7 +26,18 @@ describe('search_transactions', () => {
     const result = await run({});
     expect(ids(result)).toEqual(['b', 'a', 'c', 'd']);
     expect(result.total).toBe(4);
-    expect(result.items[1]).toEqual({ id: 'a', year: 2026, month: 10, date: '2026-10-05', description: 'MERCADO Pao 123', category: 'Mercado', tags: ['Food'], type: 'variable', amount: 40 });
+    expect(result.items[1]).toEqual({ id: 'a', year: 2026, month: 10, date: '2026-10-05', description: 'MERCADO Pao 123', category: 'Mercado', tags: ['Food'], type: 'variable', amount: 40, paid: true, split: null });
+  });
+
+  it('returns date null for an imported entry (its date is not real) and exposes paid and split', async () => {
+    const imported = tx({ id: 'i', year: 2026, month: 9, date: '2026-09-30', source: { sheet: 'S', cell: 'B2' }, paid: false });
+    const shared = tx({ id: 's', year: 2026, month: 9, split: { people: 3, total: 90, receivedOn: '2026-09-20' } });
+    const open = tx({ id: 'o', year: 2026, month: 8, split: { people: 2, total: 50 } });
+    const r = await searchTransactionsTool(seededDeps({ txs: { 2026: [imported, shared, open] } })).run(none, { today: TODAY });
+    const byId = Object.fromEntries(r.items.map((i) => [i.id, i]));
+    expect(byId.i).toMatchObject({ date: null, paid: false, split: null });
+    expect(byId.s.split).toEqual({ people: 3, total: 90, receivedOn: '2026-09-20' });
+    expect(byId.o.split).toEqual({ people: 2, total: 50, receivedOn: null });
   });
 
   it('reports null for a missing date', async () => {

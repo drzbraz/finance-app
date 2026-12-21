@@ -14,7 +14,7 @@ export function settingsSummaryTool(deps: ToolDeps): ToolDef<Record<string, neve
   return {
     name: 'settings_summary',
     kind: 'read',
-    description: 'The money settings: EUR/BRL rate, patrimony in BRL and EUR, emergency reserve, savings rate target and the patrimony goal in BRL.',
+    description: 'The money settings: eurBrlRate (BRL per EUR), patrimonyBR (BRL), patrimonyEU (EUR), reserveEUR (EUR), savingsRateTarget (fraction 0-1, 0.3 = 30% of income) and goalBRL, the patrimony goal (BRL).',
     inputSchema: strictObject({}),
     async run() {
       const { eurBrlRate, patrimonyBR, patrimonyEU, reserveEUR, savingsRateTarget, goalBRL } = await deps.settings.get();

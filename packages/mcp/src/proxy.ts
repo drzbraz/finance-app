@@ -66,8 +66,27 @@ async function describeHttpError(res: Response): Promise<string> {
   return `A API respondeu ${res.status} (API error ${res.status})${detail ? `: ${detail}` : ''}`;
 }
 
-export function createProxy({ api, fetch: doFetch = fetch }: { api: string; fetch?: typeof fetch }) {
+/** How often the catalog is fetched again while the app is not reachable. */
+export const RETRY_MS = 10_000;
+
+export function createProxy({ api, fetch: doFetch = fetch, onListChanged }: { api: string; fetch?: typeof fetch; onListChanged?: () => void }) {
   let catalog: ApiTool[] | undefined;
+  let signature = '';
+  let retry: ReturnType<typeof setInterval> | undefined;
+
+  function stop(): void {
+    if (retry) clearInterval(retry);
+    retry = undefined;
+  }
+
+  /** Keeps trying in the background (the app may start after Claude does) until a catalog arrives. */
+  function startRetry(): void {
+    if (retry) return;
+    retry = setInterval(() => {
+      void loadCatalog(true).catch(() => undefined);
+    }, RETRY_MS);
+    retry.unref?.();
+  }
 
   async function request(path: string, init?: RequestInit): Promise<Response> {
     try {
@@ -84,16 +103,33 @@ export function createProxy({ api, fetch: doFetch = fetch }: { api: string; fetc
     }
   }
 
-  async function loadCatalog(): Promise<ApiTool[]> {
+  /** `notify` is false when the caller is about to hand the fresh list to the client itself. */
+  async function loadCatalog(notify: boolean): Promise<ApiTool[]> {
     const res = await request('/tools', { method: 'GET' });
     if (!res.ok) throw new Error(await describeHttpError(res));
-    catalog = (await res.json()) as ApiTool[];
-    return catalog;
+    const fresh = (await res.json()) as ApiTool[];
+    const changed = JSON.stringify(fresh) !== signature;
+    catalog = fresh;
+    signature = JSON.stringify(fresh);
+    stop();
+    if (changed && notify) onListChanged?.();
+    return fresh;
   }
 
-  /** The tool list is fetched on every ListTools request (it is local and cheap), so a restarted backend is always picked up. */
+  /**
+   * The tool list is fetched on every ListTools request (it is local and cheap), so a restarted backend is always picked up.
+   * If the app is not reachable the last good catalog is served, or an empty list (never an error, which clients show as
+   * "no tools" until restart) while a background retry waits for the app.
+   */
   async function listTools(): Promise<McpTool[]> {
-    return (await loadCatalog()).map(({ name, description, kind, inputSchema }) => ({
+    let tools: ApiTool[];
+    try {
+      tools = await loadCatalog(false);
+    } catch {
+      if (!catalog) startRetry();
+      tools = catalog ?? [];
+    }
+    return tools.map(({ name, description, kind, inputSchema }) => ({
       name,
       description,
       inputSchema,
@@ -104,16 +140,20 @@ export function createProxy({ api, fetch: doFetch = fetch }: { api: string; fetc
   async function callTool(name: string, args: Record<string, unknown> | undefined): Promise<ToolResult> {
     try {
       let tool = catalog?.find((t) => t.name === name);
-      tool ??= (await loadCatalog()).find((t) => t.name === name);
+      if (!tool) {
+        const fresh = await loadCatalog(true);
+        tool = fresh.find((t) => t.name === name);
+        if (!tool && fresh.length === 0) return { isError: true, content: text(START_HINT) };
+      }
       if (!tool) return { isError: true, content: text(`Ferramenta desconhecida (unknown tool): ${name}`) };
       const path = tool.kind === 'write' ? `/tools/${encodeURIComponent(name)}/apply` : `/tools/${encodeURIComponent(name)}`;
       const res = await request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(args ?? {}) });
       if (!res.ok) return { isError: true, content: text(await describeHttpError(res)) };
-      return { content: text(JSON.stringify(await res.json(), null, 2)) };
+      return { content: text(JSON.stringify(await res.json())) };
     } catch (error) {
       return { isError: true, content: text(error instanceof Error ? error.message : String(error)) };
     }
   }
 
-  return { listTools, callTool };
+  return { listTools, callTool, stop };
 }

@@ -12,6 +12,7 @@ import {
   type WatchHit,
 } from '@finance/shared';
 import { MONTH, YEAR, strictObject, yearWithPrevious } from './data.js';
+import { EUR_NOTE, FRACTION_NOTE } from '../glossary.js';
 import type { ToolDef, ToolDeps } from '../tool.js';
 
 export interface AlertsResult {
@@ -27,7 +28,7 @@ export function alertsTool(deps: ToolDeps): ToolDef<{ year: number; month: numbe
     name: 'alerts',
     kind: 'read',
     description:
-      'What deserves attention in a month, as Início shows it: odd charges, category trends, month health, and, only for the current month (they are about now), detected subscriptions and triggered watches (Vigias).',
+      `What deserves attention in a month, as Início shows it: odd charges, category trends, month health, and, only for the current month (they are about now), detected subscriptions and triggered watches (Vigias). ${EUR_NOTE} ${FRACTION_NOTE}`,
     inputSchema: strictObject({ year: YEAR, month: MONTH }),
     async run({ year, month }, { today }) {
       const [{ txs, lastYear }, budgets, stored, settings, watches] = await Promise.all([

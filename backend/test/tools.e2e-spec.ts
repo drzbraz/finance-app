@@ -34,10 +34,17 @@ describe('/api/tools', () => {
     await api(app).put('/api/transactions/a').send(tx({ id: 'a', year: 2026, month: 10, date: '2026-10-05', description: 'Mercado Pao', amount: 40, category: 'Mercado' })).expect(200);
     await api(app).put('/api/transactions/b').send(tx({ id: 'b', year: 2026, month: 9, date: '2026-09-05', description: 'Uber', amount: 12 })).expect(200);
     const { body } = await api(app).post('/api/tools/search_transactions').send({ ...search, text: 'mercado' }).expect(200);
-    expect(body).toEqual({ total: 1, items: [{ id: 'a', year: 2026, month: 10, date: '2026-10-05', description: 'Mercado Pao', category: 'Mercado', tags: [], type: 'variable', amount: 40 }] });
+    expect(body).toEqual({ total: 1, items: [{ id: 'a', year: 2026, month: 10, date: '2026-10-05', description: 'Mercado Pao', category: 'Mercado', tags: [], type: 'variable', amount: 40, paid: expect.any(Boolean), split: null }] });
     const all = (await api(app).post('/api/tools/search_transactions').send({ ...search, limit: 1 }).expect(200)).body;
     expect(all.total).toBe(2);
     expect(all.items.map((i: { id: string }) => i.id)).toEqual(['a']);
+  });
+
+  it('accepts a call that omits the nullable keys', async () => {
+    await api(app).put('/api/transactions/n').send(tx({ id: 'n', year: 2026, month: 10, date: '2026-10-05', description: 'Netflix', amount: 13 })).expect(200);
+    const { body } = await api(app).post('/api/tools/search_transactions').send({ text: 'netflix' }).expect(200);
+    expect(body.total).toBe(1);
+    await api(app).post('/api/tools/project_patrimony').send({ months: 12 }).expect(200);
   });
 
   it('runs totals and settings_summary', async () => {
@@ -67,6 +74,8 @@ describe('/api/tools', () => {
     ['an unknown property', 'settings_summary', { extra: 1 }],
     ['a bad month', 'bills_status', { year: 2026, month: 13 }],
     ['a bad date', 'search_transactions', { ...search, from: '22/10/2026' }],
+    ['an impossible date', 'search_transactions', { ...search, from: '2026-02-30' }],
+    ['months over 60', 'project_patrimony', { months: 61, extraMonthly: null, annualReturn: null }],
     ['a limit over 200', 'search_transactions', { ...search, limit: 201 }],
     ['an unknown type', 'search_transactions', { ...search, type: 'other' }],
     ['months under 12', 'project_patrimony', { months: 6, extraMonthly: null, annualReturn: null }],

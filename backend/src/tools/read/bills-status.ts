@@ -1,5 +1,6 @@
 import { billsForMonth, mergeRecurring, type TxType } from '@finance/shared';
 import { MONTH, YEAR, strictObject } from './data.js';
+import { EUR_NOTE } from '../glossary.js';
 import type { ToolDef, ToolDeps } from '../tool.js';
 
 export interface BillRow {
@@ -17,7 +18,7 @@ export function billsStatusTool(deps: ToolDeps): ToolDef<{ year: number; month: 
   return {
     name: 'bills_status',
     kind: 'read',
-    description: 'The recurring bills of a month as Contas shows them: amount, due date and bucket (overdue, soon, later, optional, done), overdue first.',
+    description: `The recurring bills of a month as Contas shows them: amount, due date and bucket (overdue, soon, later, optional, done), overdue first. ${EUR_NOTE} dueDate is YYYY-MM-DD.`,
     inputSchema: strictObject({ year: YEAR, month: MONTH }),
     async run({ year, month }, { today }) {
       const [txs, stored] = await Promise.all([deps.transactions.listLive(year), deps.recurring.list()]);

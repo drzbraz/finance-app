@@ -1,4 +1,5 @@
 import { Ajv } from 'ajv';
+import { createToolAjv } from './ajv.js';
 import { seededDeps } from '../testing/tool-deps.js';
 import { buildRegistry } from './registry.js';
 
@@ -22,7 +23,7 @@ describe('buildRegistry', () => {
   });
 
   it('compiles every inputSchema with ajv', () => {
-    const ajv = new Ajv({ allErrors: true });
+    const ajv = createToolAjv();
     for (const { name, inputSchema } of tools) expect(() => ajv.compile(inputSchema), name).not.toThrow();
   });
 
@@ -36,5 +37,23 @@ describe('buildRegistry', () => {
     expect(validate({ months: 12, extraMonthly: null, annualReturn: -1 })).toBe(false);
     expect(validate({ months: 12, extraMonthly: null, annualReturn: -0.99 })).toBe(true);
     expect(validate({ months: 12, extraMonthly: null, annualReturn: null })).toBe(true);
+  });
+
+  it('states the units where they matter, from one shared glossary', () => {
+    const d = (name: string) => tools.find((t) => t.name === name)!.description;
+    expect(d('budgets_status')).toMatch(/fraction/);
+    expect(d('budgets_status')).not.toMatch(/percentage used/i);
+    expect(d('month_report')).toMatch(/fraction/);
+    expect(d('alerts')).toMatch(/fraction/);
+    expect(d('settings_summary')).toMatch(/fraction/);
+    expect(d('settings_summary')).toMatch(/BRL/);
+    expect(d('totals')).toMatch(/EUR/);
+    expect(d('totals')).toMatch(/pending reimbursements/);
+    expect(d('totals')).toMatch(/groupBy "category"/);
+    expect(d('search_transactions')).toMatch(/investimento/);
+    expect(d('search_transactions')).toMatch(/Portuguese/);
+    expect(d('search_transactions')).toMatch(/share/);
+    expect(d('goals_status')).toMatch(/BRL/);
+    expect(d('project_patrimony')).toMatch(/12 to 60/);
   });
 });

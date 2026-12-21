@@ -116,8 +116,10 @@ Claude Desktop: add this to `claude_desktop_config.json` under `mcpServers` (key
 Claude Code:
 
 ```bash
-claude mcp add financas -e FINANCE_API=http://127.0.0.1:8080/api -- node <repo>/packages/mcp/dist/index.js
+claude mcp add --scope user financas -e FINANCE_API=http://127.0.0.1:8080/api -- node <repo>/packages/mcp/dist/index.js
 ```
+
+Start the app before opening Claude Desktop. If Claude was opened first, the tools appear within about 10 seconds once the app is up (or reconnect with `/mcp` in Claude Code). An app image older than this version answers 404 on `/api/tools`: rebuild it with `npm run up`.
 
 Replace `<repo>` with the absolute path of this repository. `FINANCE_API` is optional (that URL is the default); the server refuses to start if its host is not loopback (`127.0.0.1`, `localhost`, `[::1]`).
 

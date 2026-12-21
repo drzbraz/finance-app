@@ -1,6 +1,7 @@
 import { expenseTotals, round2, saldo, totalsByType, type Transaction } from '@finance/shared';
 import { BadRequestException } from '@nestjs/common';
 import { pad2, strictObject } from './data.js';
+import { CATEGORY_NOTE, EUR_NOTE } from '../glossary.js';
 import type { ToolDef, ToolDeps } from '../tool.js';
 
 const YEAR_MONTH = { type: 'string', pattern: '^\\d{4}-(0[1-9]|1[0-2])$' };
@@ -31,7 +32,7 @@ export function totalsTool(deps: ToolDeps): ToolDef<TotalsInput, TotalsRow[]> {
     name: 'totals',
     kind: 'read',
     description:
-      'Income, expenses (fixed + variable + additional), investment and saldo (income - expenses - investment) between two months (YYYY-MM, inclusive), grouped by month (key YYYY-MM), category or type.',
+      `Income, expenses (fixed + variable + additional), investment and saldo (income - expenses - investment) between two months (YYYY-MM, inclusive), grouped by month (key YYYY-MM), category or type. ${EUR_NOTE} ${CATEGORY_NOTE} The saldo here excludes pending reimbursements (splits still to receive), unlike the saldo card on Início.`,
     inputSchema: strictObject({ from: YEAR_MONTH, to: YEAR_MONTH, groupBy: { type: 'string', enum: ['month', 'category', 'type'] } }),
     async run({ from, to, groupBy }) {
       if (from > to) throw new BadRequestException('from must not be after to');

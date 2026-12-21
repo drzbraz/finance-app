@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
-import { createProxy, resolveApi } from './proxy.js';
+import { resolveApi } from './proxy.js';
+import { createServer } from './server.js';
 
 // Stdout carries the MCP protocol only: every log goes to stderr.
 function main(): void {
@@ -15,11 +14,8 @@ function main(): void {
   }
 
   const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
-  const proxy = createProxy({ api });
-  const server = new Server({ name: 'financas', version }, { capabilities: { tools: {} } });
-
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: await proxy.listTools() }));
-  server.setRequestHandler(CallToolRequestSchema, async ({ params }) => proxy.callTool(params.name, params.arguments));
+  const { server, stop } = createServer({ api, version });
+  server.onclose = stop;
 
   process.stderr.write(`financas-mcp ${version} using ${api}\n`);
   void server.connect(new StdioServerTransport());
