@@ -117,6 +117,35 @@ describe('callTool', () => {
   });
 });
 
+describe('request options', () => {
+  it('never follows redirects and always carries a timeout signal', async () => {
+    const { proxy, fetchMock } = setup(routes);
+    await proxy.callTool('totals', { year: 1 });
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(1);
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(init?.redirect).toBe('error');
+      expect(init?.signal).toBeInstanceOf(AbortSignal);
+    }
+  });
+
+  it.each(['TimeoutError', 'AbortError'])('maps a %s to a readable timed-out message', async (name) => {
+    const { proxy } = setup(() => {
+      throw Object.assign(new Error('aborted'), { name });
+    });
+    await expect(proxy.listTools()).rejects.toThrow(/timed out/);
+    const result = await proxy.callTool('totals', {});
+    expect(result.isError).toBe(true);
+    expect((result.content[0] as { text: string }).text).toMatch(/timed out/);
+  });
+
+  it.each(['EHOSTUNREACH', 'ECONNRESET', 'ENOTFOUND'])('treats %s like a stopped app', async (code) => {
+    const { proxy } = setup(() => {
+      throw Object.assign(new TypeError('fetch failed'), { cause: { code } });
+    });
+    await expect(proxy.listTools()).rejects.toThrow(/npm run up/);
+  });
+});
+
 describe('resolveApi', () => {
   it('defaults to the local API and strips a trailing slash', () => {
     expect(resolveApi(undefined)).toBe(DEFAULT_API);
@@ -124,7 +153,13 @@ describe('resolveApi', () => {
     expect(resolveApi('http://[::1]:8080/api')).toBe('http://[::1]:8080/api');
   });
 
-  it.each(['http://example.com/api', 'http://192.168.1.5:8080/api', 'https://127.0.0.1.evil.com/api', 'http://0.0.0.0:8080/api'])('rejects the non-loopback host in %s', (url) => {
+  it('accepts localhost in any case and over https, and returns the normalized URL', () => {
+    expect(resolveApi('http://LOCALHOST:9000/api')).toBe('http://localhost:9000/api');
+    expect(resolveApi('https://localhost')).toBe('https://localhost');
+    expect(resolveApi('http://localhost:9000/api//?x=1#y')).toBe('http://localhost:9000/api');
+  });
+
+  it.each(['http://example.com/api', 'http://192.168.1.5:8080/api', 'https://127.0.0.1.evil.com/api', 'http://0.0.0.0:8080/api', 'http://localhost@evil.com/api', 'http://[::ffff:127.0.0.1]:8080/api'])('rejects the non-loopback host in %s', (url) => {
     expect(() => resolveApi(url)).toThrow(/loopback/);
   });
 

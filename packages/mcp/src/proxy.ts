@@ -1,8 +1,13 @@
 /** Pure proxy logic: talks to the finance API over HTTP and shapes the answers for MCP. No stdio here. */
 
+/** Longest a single API call may take before the tool call fails. */
+export const REQUEST_TIMEOUT_MS = 30_000;
+
 export const DEFAULT_API = 'http://127.0.0.1:8080/api';
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
+
+const UNREACHABLE_CODES = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EHOSTUNREACH', 'ECONNRESET']);
 
 const START_HINT = 'Não consegui falar com o app de finanças. Ele está rodando? Inicie com `npm run up` na pasta do projeto. (Finance app unreachable: start it with `npm run up`.)';
 
@@ -39,7 +44,7 @@ export function resolveApi(value: string | undefined): string {
   if (!LOOPBACK_HOSTS.has(url.hostname)) {
     throw new Error(`FINANCE_API host must be loopback (127.0.0.1, localhost or [::1]), got ${url.hostname}: your data must not leave this machine.`);
   }
-  return raw.replace(/\/+$/, '');
+  return `${url.origin}${url.pathname}`.replace(/\/+$/, '');
 }
 
 class Unreachable extends Error {
@@ -66,10 +71,15 @@ export function createProxy({ api, fetch: doFetch = fetch }: { api: string; fetc
 
   async function request(path: string, init?: RequestInit): Promise<Response> {
     try {
-      return await doFetch(`${api}${path}`, init ?? { method: 'GET' });
+      // redirect: 'error' so a 3xx can never carry the request body off this machine.
+      return await doFetch(`${api}${path}`, { method: 'GET', ...init, redirect: 'error', signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
     } catch (error) {
+      const name = (error as { name?: string }).name;
+      if (name === 'TimeoutError' || name === 'AbortError') {
+        throw new Error(`A API não respondeu em ${REQUEST_TIMEOUT_MS / 1000}s (API request timed out).`);
+      }
       const code = (error as { cause?: { code?: string } }).cause?.code;
-      if (code === 'ECONNREFUSED' || code === 'ENOTFOUND') throw new Unreachable();
+      if (code && UNREACHABLE_CODES.has(code)) throw new Unreachable();
       throw error;
     }
   }
