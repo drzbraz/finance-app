@@ -4,6 +4,7 @@ Versions follow [semver](https://semver.org). Released with `npm run release -- 
 
 ## Unreleased
 
+- Tools polish: `goals_status` says it uses the current year; ajv "additional properties" errors name the offending key; `project_patrimony` limits `annualReturn` to at least -0.99 and its description says null means 0 and the rate is a fraction (0.05 is 5%).
 - Tools for Claude: `GET /api/tools` lists the read tools (search_transactions, totals, bills_status, budgets_status, goals_status, alerts, month_report, project_patrimony, settings_summary) with their JSON Schemas, and `POST /api/tools/:name` runs one; input is validated with ajv (400 on invalid input or a write tool, 404 for an unknown tool).
 - `POST /api/recurring/from-subscription` turns a detected subscription into a fixed bill and its entries into payments; statement review types a line as fixed when it matches an active fixed bill.
 - Settings accept `lastReportSeen` (`YYYY-MM`), the month whose "report ready" banner was last handled.

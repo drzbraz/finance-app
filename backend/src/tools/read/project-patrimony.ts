@@ -13,11 +13,11 @@ export function projectPatrimonyTool(deps: ToolDeps): ToolDef<ProjectInput, Proj
     name: 'project_patrimony',
     kind: 'read',
     description:
-      'Where the patrimony could be in 12 to 120 months, from the usual monthly saving (last 6 months). extraMonthly is an extra EUR per month; annualReturn is a fraction per year (0.05 is 5%).',
+      'Where the patrimony could be in 12 to 120 months, from the usual monthly saving (last 6 months). extraMonthly is an extra EUR per month (null = 0); annualReturn is a fraction per year (0.05 is 5%, null = 0, minimum -0.99).',
     inputSchema: strictObject({
       months: { type: 'integer', minimum: 12, maximum: 120 },
       extraMonthly: { type: ['number', 'null'] },
-      annualReturn: { type: ['number', 'null'] },
+      annualReturn: { type: ['number', 'null'], minimum: -0.99 },
     }),
     async run({ months, extraMonthly, annualReturn }, { today }) {
       const [{ txs, lastYear }, settings] = await Promise.all([yearWithPrevious(deps, today.getFullYear()), deps.settings.get()]);

@@ -39,7 +39,10 @@ export class ToolsService {
       this.validators.set(tool.name, validator);
     }
     if (validator(input)) return;
-    const message = (validator.errors ?? []).map((e) => `${e.instancePath || 'input'} ${e.message}`.trim());
+    const message = (validator.errors ?? []).map((e) => {
+      const extra = e.keyword === 'additionalProperties' ? ` (${String(e.params.additionalProperty)})` : '';
+      return `${e.instancePath || 'input'} ${e.message}${extra}`.trim();
+    });
     throw new BadRequestException({ statusCode: 400, error: 'Bad Request', message });
   }
 }

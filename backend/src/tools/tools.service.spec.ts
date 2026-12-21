@@ -43,6 +43,11 @@ describe('ToolsService', () => {
     expect((error.getResponse() as { message: string[] }).message).toHaveLength(2);
   });
 
+  it('names the offending key when an extra property is sent', async () => {
+    const error = (await service.runRead('echo', { n: 2, label: 'x', sneaky: 1 }).catch((e: unknown) => e)) as BadRequestException;
+    expect((error.getResponse() as { message: string[] }).message.join(' ')).toContain('sneaky');
+  });
+
   it('refuses to run a write tool', async () => {
     await expect(service.runRead('save', { n: 1, label: null })).rejects.toThrow('save is a write tool');
     expect(save.run).not.toHaveBeenCalled();
