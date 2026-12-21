@@ -1,7 +1,7 @@
 import { mergeRecurring, monthReport } from '@finance/shared';
 import { useMemo } from 'react';
 import { Section } from '../components/home/parts';
-import { PageHeader } from '../components/ui';
+import { EmptyState, PageHeader } from '../components/ui';
 import { useGoals, useSettings, useStoredRecurring, useToday, useYearTransactions } from '../hooks';
 import { brl, eur, MONTH_NAMES, pct } from '../util';
 
@@ -29,7 +29,10 @@ export default function Report({ year, month }: { year: number; month: number })
     () => monthReport({ txs: [...lastYear, ...txs], recurring: mergeRecurring(txs, stored, month), goals, settings, year, month, today }),
     [lastYear, txs, stored, goals, settings, year, month, today],
   );
+  const hasEntries = txs.some((t) => t.month === month);
   const next = month === 12 ? 1 : month + 1;
+
+  if (!hasEntries) return <EmptyState icon="📄" title={`Nada em ${MONTH_NAMES[month - 1]} ainda`} text="O relatório aparece quando o mês tiver lançamentos." />;
 
   return (
     <div className="space-y-4">

@@ -120,8 +120,27 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
     settings.lastReportSeen !== thisMonthKey &&
     [...todayLastYear, ...todayTxs].some((x) => x.year === reportYear && x.month === reportMonth);
 
+  const banner = reportReady && (
+    <section aria-label="Relatório pronto" className="animate-in flex flex-wrap items-center gap-3 rounded-2xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm">
+      <span aria-hidden>📄</span>
+      <span className="flex-1 font-medium">O relatório de {MONTH_NAMES[reportMonth - 1]} está pronto</span>
+      <button
+        className="btn-primary"
+        onClick={() => {
+          void saveSettings({ lastReportSeen: thisMonthKey });
+          onReport?.(reportYear, reportMonth);
+        }}
+      >
+        Abrir
+      </button>
+      <button className="btn-ghost px-2 py-1" aria-label="Fechar aviso do relatório" onClick={() => void saveSettings({ lastReportSeen: thisMonthKey })}>✕</button>
+    </section>
+  );
+
   if (txs.length === 0) {
     return (
+      <div className="space-y-4">
+      {banner}
       <EmptyState
         icon="👋"
         title={`Nada em ${year} ainda`}
@@ -133,6 +152,7 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
           </div>
         }
       />
+      </div>
     );
   }
 
@@ -157,23 +177,7 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
         {healthText(health)}
       </button>
 
-      {reportReady && (
-        <section aria-label="Relatório pronto" className="animate-in flex flex-wrap items-center gap-3 rounded-2xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm">
-          <span aria-hidden>📄</span>
-          <span className="flex-1 font-medium">O relatório de {MONTH_NAMES[reportMonth - 1]} está pronto</span>
-          <button
-            className="btn-primary"
-            onClick={() => {
-              void saveSettings({ lastReportSeen: thisMonthKey });
-              onReport?.(reportYear, reportMonth);
-            }}
-          >
-            Abrir
-          </button>
-          <button className="btn-ghost px-2 py-1" aria-label="Fechar aviso do relatório" onClick={() => void saveSettings({ lastReportSeen: thisMonthKey })}>✕</button>
-        </section>
-      )}
-
+      {banner}
       <div>
         <h1 className="text-2xl font-bold tracking-tight">{MONTH_NAMES[month - 1]} {year}</h1>
         <p className="text-sm text-ink-2">{forecast.isForecast ? 'Mês em andamento: previsões com base no seu ritmo.' : 'Resumo do mês.'}</p>

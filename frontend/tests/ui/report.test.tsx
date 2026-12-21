@@ -69,6 +69,13 @@ describe('Relatório page', () => {
     expect(section('Contas')).toHaveTextContent('Nenhuma conta em falta');
   });
 
+  it('shows an empty state instead of sections for a month with no entries', async () => {
+    show(3);
+    expect(await screen.findByText('Nada em Março ainda')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Contas' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Em falta/)).not.toBeInTheDocument();
+  });
+
   it('prints with the browser print dialog', async () => {
     const { user } = show();
     await user.click(await screen.findByRole('button', { name: /Imprimir/ }));
@@ -89,7 +96,7 @@ describe('Relatório in the app', () => {
   });
 
   it('has its own entry in the sidebar', async () => {
-    await seed({ txs: SEPT });
+    await seed({ txs: [...SEPT, { id: 'o', month: 10, description: 'cafe', amount: 3, category: 'Restaurantes' }] });
     const { user } = setup(<App />);
     const nav = screen.getAllByRole('navigation', { name: 'Principal' })[0];
     await user.click(await within(nav).findByRole('button', { name: /Relatório/ }));
@@ -136,5 +143,24 @@ describe('"Relatório pronto" banner on Início', () => {
     show();
     expect(await screen.findByText('Livre para gastar')).toBeInTheDocument();
     expect(banner()).not.toBeInTheDocument();
+  });
+
+  it('shows it even when the selected year has no entries', async () => {
+    const props = { onPage: vi.fn(), onAdd: vi.fn(), onImport: vi.fn(), onReport: vi.fn() };
+    await seed({ txs: SEPT });
+    setup(<Home year={2030} month={1} colors={chartColors('light')} {...props} />);
+    expect(await screen.findByText('Nada em 2030 ainda')).toBeInTheDocument();
+    expect(await screen.findByText('O relatório de Setembro está pronto')).toBeInTheDocument();
+  });
+
+  it('in January offers December of the year before', async () => {
+    freezeToday(new Date(2027, 0, 5, 12));
+    await seed({ txs: [{ id: 'dec', year: 2026, month: 12, description: 'Salário', amount: 100, type: 'income', category: 'Receita' }, { id: 'jan', year: 2027, month: 1, description: 'cafe', amount: 3, category: 'Restaurantes' }] });
+    const props = { onPage: vi.fn(), onAdd: vi.fn(), onImport: vi.fn(), onReport: vi.fn() };
+    const { user } = setup(<Home year={2027} month={1} colors={chartColors('light')} {...props} />);
+    expect(await screen.findByText('O relatório de Dezembro está pronto')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Abrir' }));
+    expect(props.onReport).toHaveBeenCalledWith(2026, 12);
+    await waitFor(async () => expect((await db.settings.get('settings'))?.lastReportSeen).toBe('2027-01'));
   });
 });
