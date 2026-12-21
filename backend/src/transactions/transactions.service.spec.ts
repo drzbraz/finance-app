@@ -23,6 +23,11 @@ describe('TransactionsService', () => {
     expect(repository.findLiveByYear).toHaveBeenCalledWith(2026);
   });
 
+  it('lists the years that have entries', async () => {
+    repository.findYears.mockResolvedValue([2025, 2026]);
+    await expect(service.listYears()).resolves.toEqual([2025, 2026]);
+  });
+
   it('stamps saved transactions with the current time', async () => {
     const saved = await service.save(tx({ id: 'a' }));
     expect(saved).toMatchObject({ id: 'a', updatedAt: FIXED_NOW });

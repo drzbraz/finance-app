@@ -9,6 +9,6 @@ import { WatchesService } from './watches.service.js';
   imports: [MongooseModule.forFeature([{ name: WatchRecord.name, schema: WatchSchema }])],
   controllers: [WatchesController],
   providers: [WatchesRepository, WatchesService],
-  exports: [WatchesRepository],
+  exports: [WatchesRepository, WatchesService],
 })
 export class WatchesModule {}

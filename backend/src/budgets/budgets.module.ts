@@ -9,6 +9,6 @@ import { BudgetsService } from './budgets.service.js';
   imports: [MongooseModule.forFeature([{ name: BudgetRecord.name, schema: BudgetSchema }])],
   controllers: [BudgetsController],
   providers: [BudgetsRepository, BudgetsService],
-  exports: [BudgetsRepository],
+  exports: [BudgetsRepository, BudgetsService],
 })
 export class BudgetsModule {}

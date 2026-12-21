@@ -10,6 +10,6 @@ import { RecurringService } from './recurring.service.js';
   imports: [MongooseModule.forFeature([{ name: RecurringRecord.name, schema: RecurringSchema }]), TransactionsModule],
   controllers: [RecurringController],
   providers: [RecurringRepository, RecurringService],
-  exports: [RecurringRepository],
+  exports: [RecurringRepository, RecurringService],
 })
 export class RecurringModule {}

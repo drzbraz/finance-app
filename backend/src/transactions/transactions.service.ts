@@ -16,6 +16,11 @@ export class TransactionsService {
     return this.transactions.findLiveByYear(year);
   }
 
+  /** Every year that has entries, ascending. */
+  listYears(): Promise<number[]> {
+    return this.transactions.findYears();
+  }
+
   /** Saves edits made in the app, stamping them for the "not exported yet" badge. */
   async save(transaction: Transaction): Promise<Transaction> {
     const [saved] = await this.saveMany([transaction]);
