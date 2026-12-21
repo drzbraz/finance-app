@@ -51,6 +51,18 @@ describe('findSubscriptions', () => {
     expect(r.items[0]!.duplicateMonth).toBe('2026-11');
   });
 
+  it('a steady twice-monthly charge is not a duplicate', () => {
+    const txs = [8, 9, 10, 11].flatMap((m) => [charge(m), charge(m, 13.99, { date: `2026-${m}-20` })]);
+    const r = findSubscriptions(txs, none, TODAY);
+    expect(r.items).toHaveLength(1);
+    expect(r.items[0]!.duplicateMonth).toBeUndefined();
+  });
+
+  it('a one-off double month among single months is still flagged', () => {
+    const r = findSubscriptions([charge(7), charge(8), charge(9), charge(10), charge(10), charge(11)], none, TODAY);
+    expect(r.items[0]!.duplicateMonth).toBe('2026-10');
+  });
+
   it('stopped when past usual day + 7 and not seen this month', () => {
     const txs = [charge(8), charge(9), charge(10), charge(11)];
     expect(findSubscriptions(txs, none, TODAY).items[0]!.stopped).toBe(true);

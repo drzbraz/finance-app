@@ -126,4 +126,29 @@ describe('evaluateWatches aboveUsual', () => {
     const years = [day('2025-02-01', { amount: 100 }), day('2024-02-01', { amount: 100 }), day('2023-02-01', { amount: 100 }), day('2022-02-01', { amount: 999 }), day('2026-02-01', { amount: 250 })];
     expect(evaluateWatches([above(2, 'year')], years, today(2026, 6, 1))[0]).toMatchObject({ spent: 250, usual: 100 });
   });
+
+  it('averages only the periods the given entries cover (a yearly watch with 2 years of data compares with last year)', () => {
+    const years = [day('2025-02-01', { amount: 100 }), day('2026-02-01', { amount: 250 })];
+    // usual = 100 (not 100 / 3); 250 > 100 * 2
+    expect(evaluateWatches([above(2, 'year')], years, today(2026, 6, 1))[0]).toMatchObject({ spent: 250, usual: 100 });
+  });
+
+  it('a month watch with one earlier month of history uses that month', () => {
+    const txs = [day('2026-05-05', { amount: 20 }), day('2026-06-05', { amount: 50 })];
+    expect(evaluateWatches([above(2)], txs, now)[0]).toMatchObject({ spent: 50, usual: 20 });
+  });
+
+  it('never hits without an earlier period in the data', () => {
+    expect(evaluateWatches([above(1, 'year')], [day('2026-02-01', { amount: 250 })], today(2026, 6, 1))).toEqual([]);
+  });
+});
+
+describe('evaluateWatches weekly dates', () => {
+  it('ignores spreadsheet entries (a date with a source) in weekly watches', () => {
+    const sheet = day('2026-06-16', { id: 's', source: { sheet: 'Junho', cell: 'E5' } });
+    const real = day('2026-06-17', { id: 'r' });
+    const w = watch({ period: 'week' });
+    expect(evaluateWatches([w], [sheet], today(2026, 6, 17))).toEqual([]);
+    expect(evaluateWatches([w], [sheet, real], today(2026, 6, 17))[0]!.transactionIds).toEqual(['r']);
+  });
 });

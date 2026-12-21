@@ -7,6 +7,11 @@ describe('descriptionKey', () => {
     expect(descriptionKey('NETFLIX.COM 12/11 *4821')).toBe(descriptionKey('Netflix.com'));
   });
 
+  it('ignores leading and trailing dots on words', () => {
+    expect(descriptionKey('ELEVEN.')).toBe(descriptionKey('eleven'));
+    expect(descriptionKey('Pingo Doce. Lisboa')).toBe('pingo doce lisboa');
+  });
+
   it('drops digits and short words', () => {
     expect(descriptionKey('Spotify P0A1B2')).toBe('spotify pab');
   });

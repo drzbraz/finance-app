@@ -16,6 +16,7 @@ export function descriptionKey(text: string): string {
     .replace(/[\d*#]/g, '') // digits, "*" and "#" markers
     .replace(/[^\p{L}.\s]/gu, ' ') // other punctuation separates words: "-eleven" -> " eleven"
     .split(' ')
+    .map((word) => word.replace(/^\.+|\.+$/g, '')) // "ELEVEN." and "eleven" are the same merchant
     .filter((word) => word.length > 1 && /\p{L}/u.test(word))
     .join(' ');
 }

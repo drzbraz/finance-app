@@ -168,6 +168,17 @@ describe('forecast and insights', () => {
     expect(forecastMonth(txs, [], 2025, 4, day('2026-04-10')).isForecast).toBe(false);
   });
 
+  it('January forecast uses last year\'s months through prevYearTxs, like the health line', () => {
+    const lastYear = [10, 11, 12].map((m) => tx({ year: 2025, month: m, type: 'variable', amount: 310 }));
+    const january = [tx({ month: 1, type: 'variable', amount: 10 })];
+    const base = { budgets: [], recurring: [], settings: DEFAULT_SETTINGS, year: 2026, month: 1, today: day('2026-01-10') };
+    const withHistory = insights({ ...base, txs: january, prevYearTxs: lastYear }).find((i) => i.id === 'forecast')!;
+    const without = insights({ ...base, txs: january }).find((i) => i.id === 'forecast')!;
+    // history: 310/31 = 10 a day for the 21 days left; pace: 10/10 = 1 a day
+    expect(withHistory.detail).toContain('pela sua média');
+    expect(without.detail).toContain('no ritmo do mês');
+  });
+
   it('orders insights by weight, overdue first', () => {
     const txs = [
       tx({ month: 4, type: 'fixed', description: 'Aluguel', amount: 900, paid: false }),

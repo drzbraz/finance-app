@@ -1,5 +1,5 @@
 import type { CategoryTrend, ChargeAlert, Insight, Subscription } from '@finance/shared';
-import { detectionCards, mergeCards, trendTitle } from '../src/analytics/detectionCards';
+import { alertsById, detectionCards, mergeCards, trendTitle } from '../src/analytics/detectionCards';
 
 const sub = (over: Partial<Subscription> = {}): Subscription => ({
   key: 'netflix', label: 'Netflix', category: 'Assinaturas', monthly: 15.99, yearly: 191.88, usualDay: 15, lastSeen: '2026-10', months: 5,
@@ -68,5 +68,13 @@ describe('mergeCards', () => {
 
   it('works without detections', () => {
     expect(mergeCards([insight('a', 1)], []).map((c) => c.id)).toEqual(['a']);
+  });
+});
+
+describe('alertsById', () => {
+  it('keeps the first (highest priority) alert per transaction', () => {
+    const map = alertsById([alert({ kind: 'double', transactionId: 'a' }), alert({ kind: 'firstLarge', transactionId: 'a' }), alert({ kind: 'firstLarge', transactionId: 'b' })]);
+    expect(map.get('a')!.kind).toBe('double');
+    expect(map.get('b')!.kind).toBe('firstLarge');
   });
 });

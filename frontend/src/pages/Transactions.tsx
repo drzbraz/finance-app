@@ -1,6 +1,6 @@
 import { chargeAlerts, normalize, TX_TYPES, TYPE_LABELS, type Transaction, type TxType, receivable } from '@finance/shared';
 import { useMemo, useState } from 'react';
-import { ALERT_LABEL } from '../analytics/detectionCards';
+import { ALERT_LABEL, alertsById } from '../analytics/detectionCards';
 import { categoryIcon } from '../categories';
 import TransactionSheet from '../components/TransactionSheet';
 import { EmptyState, PageHeader } from '../components/ui';
@@ -30,7 +30,7 @@ export default function Transactions({ year, month, initialCategory = '', onAdd,
   const [tag, setTag] = useState('');
   const [editing, setEditing] = useState<Transaction | null>(null);
 
-  const alerts = useMemo(() => new Map(chargeAlerts([...lastYear, ...txs], year, month).map((a) => [a.transactionId, a])), [lastYear, txs, year, month]);
+  const alerts = useMemo(() => alertsById(chargeAlerts([...lastYear, ...txs], year, month)), [lastYear, txs, year, month]);
   const tags = useMemo(() => [...new Set(txs.flatMap((t) => t.tags))].sort(), [txs]);
   const q = normalize(search);
   const rows = txs

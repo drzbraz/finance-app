@@ -112,7 +112,7 @@ function WatchSheet({ watch, onClose }: { watch: Watch | null; onClose: () => vo
           </label>
         )}
         {cond === 'aboveUsual' && (
-          <p className="-mt-2 text-xs text-ink-3">O normal é a média dos 3 períodos anteriores.</p>
+          <p className="-mt-2 text-xs text-ink-3">O normal é a média de até 3 períodos anteriores.</p>
         )}
         {error && <p role="alert" className="text-sm text-bad">{error}</p>}
         <div className="flex justify-end gap-2">
@@ -141,7 +141,7 @@ export default function Watches() {
         <h2 className="text-sm font-semibold">Vigias</h2>
         <button className="btn" onClick={() => setEditing(null)}>+ Nova vigia</button>
       </div>
-      <p className="mb-3 text-xs text-ink-3">Regras suas: o Pierre avisa no Início quando uma delas é atingida.</p>
+      <p className="mb-3 text-xs text-ink-3">Regras suas: o Início avisa quando uma delas é atingida.</p>
       <ul className="divide-y divide-line text-sm">
         {watches.map((w) => (
           <li key={w.id} className="flex items-center gap-3 py-2">

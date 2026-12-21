@@ -128,12 +128,14 @@ export interface InsightInput {
   year: number;
   month: number;
   today: Date;
+  /** Last year's entries: only the forecast's typical daily spend looks at them (January to March). */
+  prevYearTxs?: Transaction[];
 }
 
 /** Plain-language cards for the home page, most important first. */
-export function insights({ txs, budgets, recurring, settings, year, month, today }: InsightInput): Insight[] {
+export function insights({ txs, budgets, recurring, settings, year, month, today, prevYearTxs = [] }: InsightInput): Insight[] {
   const out: Insight[] = [];
-  const forecast = forecastMonth(txs, recurring, year, month, today);
+  const forecast = forecastMonth([...prevYearTxs, ...txs], recurring, year, month, today);
 
   if (forecast.isForecast) {
     const negative = forecast.projectedSaldo < 0;

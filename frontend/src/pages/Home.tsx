@@ -82,7 +82,7 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
   const free = freeToSpend(txs, recurring, budgets, year, month, today);
   const isTodayMonth = year === todayYear && month === today.getMonth() + 1;
   const cards = mergeCards(
-    insights({ txs, budgets, recurring, settings, year, month, today }),
+    insights({ txs, prevYearTxs: lastYear, budgets, recurring, settings, year, month, today }),
     detectionCards({
       alerts: chargeAlerts(withLastYear, year, month),
       // Subscriptions are about now: only on today's month (Contas always shows them).

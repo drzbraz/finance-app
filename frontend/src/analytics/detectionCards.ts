@@ -10,6 +10,13 @@ export const MAX_DETECTION_CARDS = 4;
 export const WEIGHTS = { watch: 85, double: 90, spike: 80, willExceed: 75, subscription: 70, firstLarge: 60, newSubscription: 50, rising: 40 } as const;
 
 /** Names the kind of a charge alert (the ⚠ marker in Transações). */
+/** One alert per transaction: the first one wins, and `chargeAlerts` orders double before spike before firstLarge. */
+export function alertsById(alerts: ChargeAlert[]): Map<string, ChargeAlert> {
+  const out = new Map<string, ChargeAlert>();
+  for (const a of alerts) if (!out.has(a.transactionId)) out.set(a.transactionId, a);
+  return out;
+}
+
 export const ALERT_LABEL: Record<ChargeAlertKind, string> = {
   double: 'Cobrança em dobro',
   spike: 'Valor bem acima do normal',

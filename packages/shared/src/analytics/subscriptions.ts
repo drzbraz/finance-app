@@ -74,7 +74,9 @@ function qualify(txs: Transaction[], blocked: Set<string>, today: Date): Group[]
 
     const perMonth = new Map<number, number>();
     for (const t of charges) perMonth.set(key(t.year, t.month), (perMonth.get(key(t.year, t.month)) ?? 0) + 1);
-    const dupes = [...perMonth].filter(([, n]) => n >= 2).map(([k]) => k);
+    // A double month only stands out when most months have a single charge; a steady twice-a-month charge is not a duplicate.
+    const single = [...perMonth.values()].filter((n) => n === 1).length;
+    const dupes = single * 2 > perMonth.size ? [...perMonth].filter(([, n]) => n >= 2).map(([k]) => k) : [];
     out.push({ key: dk, charges, months, duplicateMonth: dupes.length ? Math.max(...dupes) : undefined });
   }
   return out;
