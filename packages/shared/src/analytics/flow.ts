@@ -1,7 +1,7 @@
-import { TYPE_LABELS, type Transaction, type TxType } from '@finance/shared';
-import { round2 } from '../util';
-import { daysInMonth } from './bills';
-import { typicalDailyFlexible } from './insights';
+import { TYPE_LABELS, type Transaction, type TxType } from '../types.js';
+import { round2 } from '../text/money.js';
+import { daysInMonth } from './bills.js';
+import { typicalDailyFlexible } from './insights.js';
 
 export interface PaceDay {
   day: number;

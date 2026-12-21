@@ -1,7 +1,7 @@
-import type { Transaction, TxType } from '@finance/shared';
-import { round2 } from '../util';
-import { totalsByType, type MonthlyTotals } from './aggregate';
-import { isExpense } from './metrics';
+import type { Transaction, TxType } from '../types.js';
+import { round2 } from '../text/money.js';
+import { totalsByType, type MonthlyTotals } from './aggregate.js';
+import { isExpense } from './metrics.js';
 
 export interface YoyCategory {
   category: string;

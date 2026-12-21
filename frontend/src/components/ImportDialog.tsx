@@ -1,6 +1,6 @@
 import { TX_TYPES, TYPE_LABELS, type Backup, type ImportResult } from '@finance/shared';
 import { useEffect, useRef, useState } from 'react';
-import { totalsByType } from '../analytics/aggregate';
+import { totalsByType } from '@finance/shared';
 import { getYearStatus, importBackup, importSpreadsheet, previewSpreadsheet } from '../api/repo';
 import { eur, MONTH_LABELS, round2 } from '../util';
 import FileDrop from './FileDrop';

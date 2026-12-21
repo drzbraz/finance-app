@@ -1,6 +1,6 @@
-import type { Transaction } from '@finance/shared';
-import { round2 } from '../util';
-import { daysInMonth } from './bills';
+import type { Transaction } from '../types.js';
+import { round2 } from '../text/money.js';
+import { daysInMonth } from './bills.js';
 
 export interface CalendarDay {
   day: number;

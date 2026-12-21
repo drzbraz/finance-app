@@ -1,5 +1,5 @@
-import type { Transaction } from '@finance/shared';
-import { round2 } from '../util';
+import type { Transaction } from '../types.js';
+import { round2 } from '../text/money.js';
 
 /** What the others owe me for a split entry: what I paid minus my share. */
 export const receivable = (t: Transaction): number => (t.split ? round2(Math.max(0, t.split.total - t.amount)) : 0);

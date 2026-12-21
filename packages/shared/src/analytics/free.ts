@@ -1,7 +1,7 @@
-import type { Budget, RecurringItem, Transaction } from '@finance/shared';
-import { round2 } from '../util';
-import { daysInMonth, isExpected } from './bills';
-import { receivableTotal } from './receivables';
+import type { Budget, RecurringItem, Transaction } from '../types.js';
+import { round2 } from '../text/money.js';
+import { daysInMonth, isExpected } from './bills.js';
+import { receivableTotal } from './receivables.js';
 
 export const GROCERY_CATEGORY = 'Mercado';
 

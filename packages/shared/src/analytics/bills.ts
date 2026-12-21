@@ -1,6 +1,7 @@
-import { newId, type RecurringItem, type Transaction, type TxType } from '@finance/shared';
-import { round2 } from '../util';
-import { monthChecklist } from './checklist';
+import { newId } from '../ids.js';
+import type { RecurringItem, Transaction, TxType } from '../types.js';
+import { round2 } from '../text/money.js';
+import { monthChecklist } from './checklist.js';
 
 /** 'optional': an optional line with nothing recorded this month (record it if you want). */
 export type BillBucket = 'overdue' | 'soon' | 'later' | 'optional' | 'done';

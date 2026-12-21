@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { mergeRecurring, recurringKey, renameRecurringTxs } from '../src/analytics/bills';
-import type { RecurringItem } from '@finance/shared';
-import { tx } from './helpers';
+import { mergeRecurring, recurringKey, renameRecurringTxs } from '../src/analytics/bills.js';
+import type { RecurringItem } from '../src/index.js';
+import { tx } from './helpers.js';
 
 const item = (over: Partial<RecurringItem> = {}): RecurringItem => ({
   key: recurringKey('fixed', 'VODA'),
@@ -40,7 +40,7 @@ describe('renameRecurringTxs', () => {
   });
 });
 
-import { startedMonthTxs, startMonthTxs } from '../src/analytics/bills';
+import { startedMonthTxs, startMonthTxs } from '../src/analytics/bills.js';
 
 describe('Iniciar mês / desfazer', () => {
   const recurring = [

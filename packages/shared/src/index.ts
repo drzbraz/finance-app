@@ -8,3 +8,5 @@ export * from './text/tags.js';
 export * from './rules/defaults.js';
 export * from './rules/engine.js';
 export * from './api.js';
+export * from './text/money.js';
+export * from './analytics/index.js';

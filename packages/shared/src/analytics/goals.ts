@@ -1,6 +1,6 @@
-import type { Goal, Settings } from '@finance/shared';
-import { round2 } from '../util';
-import type { MonthlyTotals } from './aggregate';
+import type { Goal, Settings } from '../types.js';
+import { round2 } from '../text/money.js';
+import type { MonthlyTotals } from './aggregate.js';
 
 export interface GoalStatus {
   goal: Goal;

@@ -2,7 +2,7 @@ import { TYPE_LABELS } from '@finance/shared';
 import {
   Bar, BarChart, CartesianGrid, Layer, Legend, Line, LineChart, Rectangle, ReferenceLine, ResponsiveContainer, Sankey, Tooltip, XAxis, YAxis,
 } from 'recharts';
-import type { FlowNode, MoneyFlow, PaceDay } from '../analytics/flow';
+import type { FlowNode, MoneyFlow, PaceDay } from '@finance/shared';
 import type { ChartColors } from '../theme';
 import { eur } from '../util';
 

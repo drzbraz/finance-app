@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { heatLevel, spendCalendar } from '../analytics/calendar';
+import { heatLevel, spendCalendar } from '@finance/shared';
 import { categoryIcon } from '../categories';
 import type { Transaction } from '@finance/shared';
 import type { ChartColors } from '../theme';

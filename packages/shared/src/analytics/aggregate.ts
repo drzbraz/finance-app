@@ -1,5 +1,5 @@
-import type { Transaction, TxType } from '@finance/shared';
-import { round2 } from '../util';
+import type { Transaction, TxType } from '../types.js';
+import { round2 } from '../text/money.js';
 
 export type MonthlyTotals = Record<TxType, number[]>;
 

@@ -1,6 +1,6 @@
 import { normalize, TX_TYPES, TYPE_LABELS, type Transaction, type TxType } from '@finance/shared';
 import { useMemo, useState } from 'react';
-import { receivable } from '../analytics/receivables';
+import { receivable } from '@finance/shared';
 import { categoryIcon } from '../categories';
 import TransactionSheet from '../components/TransactionSheet';
 import { EmptyState, PageHeader } from '../components/ui';

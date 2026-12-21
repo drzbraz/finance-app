@@ -1,11 +1,11 @@
-import { totalsByType } from '../src/analytics/aggregate';
-import { billsForMonth, daysInMonth, mergeRecurring, startMonthTxs, upcomingBills } from '../src/analytics/bills';
-import { budgetState, budgetStatus, suggestBudgets } from '../src/analytics/budgets';
-import { goalStatus } from '../src/analytics/goals';
-import { forecastMonth, insights } from '../src/analytics/insights';
-import { yearOverYear } from '../src/analytics/yoy';
-import { DEFAULT_SETTINGS, type Goal, type RecurringItem } from '@finance/shared';
-import { tx } from './helpers';
+import { totalsByType } from '../src/analytics/aggregate.js';
+import { billsForMonth, daysInMonth, mergeRecurring, startMonthTxs, upcomingBills } from '../src/analytics/bills.js';
+import { budgetState, budgetStatus, suggestBudgets } from '../src/analytics/budgets.js';
+import { goalStatus } from '../src/analytics/goals.js';
+import { forecastMonth, insights } from '../src/analytics/insights.js';
+import { yearOverYear } from '../src/analytics/yoy.js';
+import { DEFAULT_SETTINGS, type Goal, type RecurringItem } from '../src/index.js';
+import { tx } from './helpers.js';
 
 const day = (iso: string) => new Date(`${iso}T12:00:00`);
 const rec = (over: Partial<RecurringItem> & { description: string }): RecurringItem => ({

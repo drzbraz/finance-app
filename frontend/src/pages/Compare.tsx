@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { yearOverYear } from '../analytics/yoy';
+import { yearOverYear } from '@finance/shared';
 import { categoryIcon } from '../categories';
 import { YoyBars } from '../components/charts';
 import { EmptyState, PageHeader, Segmented } from '../components/ui';

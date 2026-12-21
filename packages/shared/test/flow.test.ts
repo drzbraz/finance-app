@@ -1,5 +1,5 @@
-import { monthPace, moneyFlow } from '../src/analytics/flow';
-import { tx } from './helpers';
+import { monthPace, moneyFlow } from '../src/analytics/flow.js';
+import { tx } from './helpers.js';
 
 const OCT_22 = new Date(2026, 9, 22, 12);
 

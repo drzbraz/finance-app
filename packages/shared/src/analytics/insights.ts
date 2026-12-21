@@ -1,9 +1,9 @@
-import type { Budget, RecurringItem, Settings, Transaction } from '@finance/shared';
-import { eur, pct, round2 } from '../util';
-import { totalsByType } from './aggregate';
-import { billsForMonth, daysInMonth, isExpected } from './bills';
-import { budgetStatus } from './budgets';
-import { isExpense, savingsRate } from './metrics';
+import type { Budget, RecurringItem, Settings, Transaction } from '../types.js';
+import { eur, pct, round2 } from '../text/money.js';
+import { totalsByType } from './aggregate.js';
+import { billsForMonth, daysInMonth, isExpected } from './bills.js';
+import { budgetStatus } from './budgets.js';
+import { isExpense, savingsRate } from './metrics.js';
 
 export interface MonthForecast {
   /** True only for the current month; past/future months report actuals. */

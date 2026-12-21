@@ -1,6 +1,6 @@
-import type { Settings, Transaction, TxType } from '@finance/shared';
-import { round2 } from '../util';
-import type { MonthlyTotals } from './aggregate';
+import type { Settings, Transaction, TxType } from '../types.js';
+import { round2 } from '../text/money.js';
+import type { MonthlyTotals } from './aggregate.js';
 
 const EXPENSE: TxType[] = ['fixed', 'variable', 'additional'];
 export const isExpense = (t: Transaction) => EXPENSE.includes(t.type);

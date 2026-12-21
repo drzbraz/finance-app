@@ -1,7 +1,7 @@
 import { newId, parseLooseNumber, type Goal } from '@finance/shared';
 import { useMemo, useState } from 'react';
-import { totalsByType } from '../analytics/aggregate';
-import { goalStatus } from '../analytics/goals';
+import { totalsByType } from '@finance/shared';
+import { goalStatus } from '@finance/shared';
 import { useToast } from '../components/layout/Toast';
 import { EmptyState, Modal, PageHeader, ProgressBar } from '../components/ui';
 import { useGoals, useSettings, useToday, useYearTransactions } from '../hooks';

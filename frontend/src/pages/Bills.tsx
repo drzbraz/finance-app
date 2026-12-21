@@ -1,6 +1,6 @@
 import { categorize, newId, TYPE_LABELS } from '@finance/shared';
 import { useMemo, useState } from 'react';
-import { billsForMonth, isoDate, mergeRecurring, startedMonthTxs, startMonthTxs, type Bill, type BillBucket } from '../analytics/bills';
+import { billsForMonth, isoDate, mergeRecurring, startedMonthTxs, startMonthTxs, type Bill, type BillBucket } from '@finance/shared';
 import { categoryIcon } from '../categories';
 import { useToast } from '../components/layout/Toast';
 import BillSheet from '../components/BillSheet';

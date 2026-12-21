@@ -1,6 +1,6 @@
 import { categorize, newId, parseLooseNumber, type RecurringItem, type Transaction, type TxType } from '@finance/shared';
 import { useState } from 'react';
-import { daysInMonth, isOptional, isoDate, recurringKey, renameRecurringTxs, type Bill } from '../analytics/bills';
+import { daysInMonth, isOptional, isoDate, recurringKey, renameRecurringTxs, type Bill } from '@finance/shared';
 import { useRules } from '../hooks';
 import { eur, MONTH_NAMES } from '../util';
 import { useToast } from './layout/Toast';

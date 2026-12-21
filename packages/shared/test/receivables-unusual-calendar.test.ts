@@ -1,8 +1,8 @@
-import { heatLevel, hasRealDay, spendCalendar } from '../src/analytics/calendar';
-import { freeToSpend } from '../src/analytics/free';
-import { markReceived, pendingReceivables, receivable, receivableTotal } from '../src/analytics/receivables';
-import { unusualCategories } from '../src/analytics/unusual';
-import { tx } from './helpers';
+import { heatLevel, hasRealDay, spendCalendar } from '../src/analytics/calendar.js';
+import { freeToSpend } from '../src/analytics/free.js';
+import { markReceived, pendingReceivables, receivable, receivableTotal } from '../src/analytics/receivables.js';
+import { unusualCategories } from '../src/analytics/unusual.js';
+import { tx } from './helpers.js';
 
 const day = (iso: string) => new Date(`${iso}T12:00:00`);
 

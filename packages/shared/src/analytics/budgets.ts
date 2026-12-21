@@ -1,6 +1,6 @@
-import type { Budget, Transaction } from '@finance/shared';
-import { round2 } from '../util';
-import { isExpense } from './metrics';
+import type { Budget, Transaction } from '../types.js';
+import { round2 } from '../text/money.js';
+import { isExpense } from './metrics.js';
 
 export type BudgetState = 'ok' | 'warning' | 'over';
 

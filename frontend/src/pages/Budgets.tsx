@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { budgetStatus, suggestBudgets } from '../analytics/budgets';
-import { byCategory } from '../analytics/metrics';
+import { budgetStatus, suggestBudgets } from '@finance/shared';
+import { byCategory } from '@finance/shared';
 import { categoryIcon } from '../categories';
 import { useToast } from '../components/layout/Toast';
 import { PageHeader, ProgressBar } from '../components/ui';

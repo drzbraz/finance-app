@@ -1,5 +1,5 @@
-import { cumulative, expenseTotals, monthlyGrid, saldo, totalsByType } from '../src/analytics/aggregate';
-import { monthChecklist } from '../src/analytics/checklist';
+import { cumulative, expenseTotals, monthlyGrid, saldo, totalsByType } from '../src/analytics/aggregate.js';
+import { monthChecklist } from '../src/analytics/checklist.js';
 import {
   byCategory,
   goalProgress,
@@ -7,9 +7,9 @@ import {
   savingsRate,
   savingsRateYTD,
   topExpenses,
-} from '../src/analytics/metrics';
-import { DEFAULT_SETTINGS } from '@finance/shared';
-import { tx } from './helpers';
+} from '../src/analytics/metrics.js';
+import { DEFAULT_SETTINGS } from '../src/index.js';
+import { tx } from './helpers.js';
 
 const zeros = () => new Array<number>(12).fill(0);
 const at = (pairs: Record<number, number>) => zeros().map((_, i) => pairs[i + 1] ?? 0);
