@@ -290,3 +290,35 @@ in frontend/backend as touched.
 - Exact Portuguese copy.
 - Conversation title generation (first user message truncated is fine).
 - Whether `checklist`/`flow`/`calendar` move to shared.
+
+## Decisions after the builder check (builder's calls, marked as such)
+
+1. **Tool registry location and MCP (call).** The tool registry (schemas + handlers) lives in the
+   backend (`backend/src/tools/`), not in the assistant module. It is exposed locally as
+   `GET /api/tools` (definitions) and `POST /api/tools/:name` (run a **read** tool). The assistant
+   loop uses the registry in-process. `packages/mcp` is a thin stdio proxy over those two
+   endpoints, so every rule has one implementation. The `settings.assistant.enabled` toggle only
+   governs calls to Anthropic (assistant endpoints → 409 when off); `/api/tools` stays available
+   because it never leaves the machine. Write tools over MCP go through
+   `POST /api/tools/:name/apply`, relying on the MCP client's own approval prompt.
+2. **"Real date" (call).** A transaction has a real date only when `date` is set **and** `source`
+   is absent (statement imports and app-created entries). Sheet entries (`source` set) never take
+   part in date-proximity rules, even with a comment timestamp. Section 2's "day 1" wording is
+   superseded.
+3. **"Transformar em conta" (call).** It is a data change, done in one backend transaction:
+   creates the `RecurringItem` (type `fixed`, description = subscription label, expected amount =
+   latest, due day = usual day, category kept) and converts the current year's matching variable
+   entries to `fixed` with the bill's description, so history counts once and the bill shows paid.
+   Endpoint `POST recurring/from-subscription` `{ key, description, category, expectedAmount,
+   dueDay, transactionIds }`. Undo restores the entries and removes the bill. Statement review:
+   a line whose description key matches an active fixed bill's key is typed `fixed` with the
+   bill's description (the existing `bill` doubt still applies when a pending entry exists).
+4. **Undo (call).** Each applied action stores before-images with their `updatedAt`. Undo is
+   refused (409, "isto mudou depois") if any record's `updatedAt` changed since. Undo works even
+   with the assistant off (no Anthropic call). After an undo, a user-role text note
+   `"[Nota da app: o utilizador desfez: <descrição>]"` is appended to the conversation, so Claude
+   knows on the next turn.
+5. **"Newly detected" subscription (call).** Stateless: a subscription is "new" when it meets the
+   rule this month but did not meet it evaluated as of the previous month. No stored state.
+6. **Report route (call).** Page id `report`, route `#/report/<year>/<month>`, following the
+   existing route shape.
