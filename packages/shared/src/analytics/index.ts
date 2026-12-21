@@ -7,6 +7,7 @@ export * from './checklist.js';
 export * from './flow.js';
 export * from './free.js';
 export * from './goals.js';
+export * from './health.js';
 export * from './insights.js';
 export * from './metrics.js';
 export * from './receivables.js';

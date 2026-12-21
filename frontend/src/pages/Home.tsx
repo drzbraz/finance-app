@@ -1,5 +1,6 @@
-import { TYPE_LABELS, cumulative, saldo, totalsByType, mergeRecurring, upcomingBills, budgetStatus, monthPace, moneyFlow, freeToSpend, goalStatus, chargeAlerts, forecastMonth, insights, trends, type InsightTone, byCategory, savingsRate, savingsRateYTD, topExpenses, pendingReceivables, receivableTotal, unusualCategories } from '@finance/shared';
-import { useMemo, useState } from 'react';
+import { TYPE_LABELS, cumulative, saldo, totalsByType, mergeRecurring, upcomingBills, budgetStatus, monthPace, moneyFlow, freeToSpend, goalStatus, chargeAlerts, forecastMonth, insights, monthHealth, trends, type InsightTone, byCategory, savingsRate, savingsRateYTD, topExpenses, pendingReceivables, receivableTotal, unusualCategories } from '@finance/shared';
+import { useMemo, useRef, useState } from 'react';
+import { healthText } from '../analytics/healthLine';
 import { detectionCards, mergeCards, type DetectionCard } from '../analytics/detectionCards';
 import { categoryIcon } from '../categories';
 import { CategoryBars, CumulativeChart, MoneyFlowChart, PaceChart, SavingsRateChart, SpendStackChart, type MonthRow } from '../components/charts';
@@ -33,6 +34,12 @@ const TONE: Record<InsightTone, string> = {
   bad: 'border-bad/30 bg-bad/5',
 };
 
+const HEALTH_TONE = {
+  good: 'border-good/30 bg-good/5 text-good',
+  attention: 'border-warn/30 bg-warn/5 text-warn',
+  bad: 'border-bad/30 bg-bad/5 text-bad',
+} as const;
+
 /** What clicking a detection card does: open its entry, or go to Contas. */
 function cardAction(c: DetectionCard, open: (id: string) => void, onPage: (p: PageId) => void): (() => void) | undefined {
   if (c.transactionId) return () => open(c.transactionId!);
@@ -57,6 +64,7 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
   const [showFree, setShowFree] = useState(false);
   const [opened, setOpened] = useState<string | null>(null);
   const subscriptions = useSubscriptions();
+  const cardsRef = useRef<HTMLDivElement>(null);
 
   const t = useMemo(() => totalsByType(txs), [txs]);
   const recurring = useMemo(() => mergeRecurring(txs, stored, month), [txs, stored, month]);
@@ -73,6 +81,7 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
       trends: trends(withLastYear, budgets, year, month, today),
     }),
   );
+  const health = monthHealth({ txs, prevYearTxs: lastYear, budgets, recurring, settings, year, month, today });
   const openedTx = opened ? withLastYear.find((t) => t.id === opened) : undefined;
   const rates = savingsRate(t);
   const ytd = savingsRateYTD(t, month);
@@ -190,6 +199,14 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
         </Section>
       )}
 
+      <button
+        className={`w-full rounded-2xl border px-4 py-3 text-left text-sm font-medium ${HEALTH_TONE[health.level]}`}
+        onClick={() => cardsRef.current?.scrollIntoView({ behavior: 'smooth' })}
+      >
+        {healthText(health)}
+      </button>
+
+      <div ref={cardsRef}>
       {cards.length > 0 && (
         <div className="grid gap-3 md:grid-cols-2">
           {cards.map((c) => {
@@ -212,6 +229,7 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
           })}
         </div>
       )}
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title="Orçamentos" action={<button className="btn-ghost px-2 py-1 text-xs" onClick={() => onPage('budgets')}>{budgetRows.length ? 'Ver todos' : 'Definir'}</button>}>

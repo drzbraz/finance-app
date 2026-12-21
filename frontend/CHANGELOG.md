@@ -5,6 +5,7 @@ Versions follow [semver](https://semver.org). Released with `npm run release -- 
 ## Unreleased
 
 - Início, Contas, Transações and Orçamentos show what Pierre detects: double and unusual charges, subscriptions (price rises, duplicates, "Transformar em conta") and trends.
+- Início opens with a one-line answer to "Am I doing okay?" (Tudo certo / Atenção / Cuidado) with the reasons; clicking it scrolls to the cards.
 
 ## 1.0.0 (2026-10-22)
 

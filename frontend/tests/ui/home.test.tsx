@@ -140,4 +140,36 @@ describe('Início', () => {
     await user.click(screen.getByRole('button', { name: /Meta · Viagem/ }));
     expect(onPage).toHaveBeenCalledWith('goals');
   });
+
+  describe('"Am I doing okay?" line', () => {
+    const OK = [
+      { id: 'sal', month: 10, date: '2026-10-01', description: 'Salário', amount: 2000, type: 'income' as const, category: 'Receita' },
+      { id: 'rent', month: 10, date: '2026-10-25', description: 'Aluguel', amount: 100, type: 'fixed' as const, category: 'Casa', paid: false },
+      { id: 'etf', month: 10, date: '2026-10-02', description: 'ETF', amount: 800, type: 'investment' as const, category: 'Investimento' },
+    ];
+    const RENT = { key: 'fixed|Aluguel', type: 'fixed' as const, description: 'Aluguel', dueDay: 25, active: true };
+    const padaria = (id: string, date: string) => ({ id, month: 10, date, description: 'Padaria', amount: 20, category: 'Mercado' });
+
+    it('shows "Tudo certo: …" when the month is on track', async () => {
+      await seed({ txs: OK, recurring: [RENT] });
+      show();
+      expect(await screen.findByRole('button', { name: 'Tudo certo: contas em dia' })).toBeInTheDocument();
+    });
+
+    it('shows "Atenção: 1 cobrança suspeita" and scrolls to the cards when clicked', async () => {
+      const scroll = vi.fn();
+      Element.prototype.scrollIntoView = scroll;
+      await seed({ txs: [...OK, padaria('p1', '2026-10-05'), padaria('p2', '2026-10-06')], recurring: [RENT] });
+      const { user } = show();
+      const line = await screen.findByRole('button', { name: 'Atenção: 1 cobrança suspeita' });
+      await user.click(line);
+      expect(scroll).toHaveBeenCalledOnce();
+    });
+
+    it('shows "Cuidado: …" with an overdue bill', async () => {
+      await seed({ txs: [...OK, { id: 'late', month: 10, date: '2026-10-05', description: 'Internet', amount: 30, type: 'fixed' as const, category: 'Casa', paid: false }], recurring: [RENT, { key: 'fixed|Internet', type: 'fixed' as const, description: 'Internet', dueDay: 5, active: true }] });
+      show();
+      expect(await screen.findByRole('button', { name: 'Cuidado: 1 conta em atraso' })).toBeInTheDocument();
+    });
+  });
 });
