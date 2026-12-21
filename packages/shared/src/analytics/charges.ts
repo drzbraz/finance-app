@@ -73,11 +73,12 @@ export function chargeAlerts(txs: Transaction[], year: number, month: number): C
     const earlier = list.filter((t) => monthKey(t.year, t.month) < selected);
     const usual = earlier.length >= T.spikeMinHistory ? median(earlier.map((t) => t.amount)) : null;
     const seenLately = earlier.some((t) => monthKey(t.year, t.month) >= selected - T.firstLargeLookbackMonths);
+    const earliest = [...inMonth].sort((a, b) => (a.date ?? '') < (b.date ?? '') ? -1 : (a.date ?? '') > (b.date ?? '') ? 1 : a.id < b.id ? -1 : 1)[0]!;
     for (const t of inMonth) {
       if (usual !== null && t.amount >= usual * T.spikeRatio - 1e-9 && t.amount >= usual + T.spikeMinDelta - 1e-9) {
         out.push({ kind: 'spike', transactionId: t.id, amount: t.amount, usual, label: t.description });
       }
-      if (!seenLately && t.amount >= T.firstLargeMin) {
+      if (!seenLately && t === earliest && t.amount >= T.firstLargeMin) {
         out.push({ kind: 'firstLarge', transactionId: t.id, amount: t.amount, label: t.description });
       }
     }

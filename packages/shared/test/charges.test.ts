@@ -85,8 +85,42 @@ describe('chargeAlerts', () => {
     expect(chargeAlerts([a, b, c], 2026, 5).map((x) => [x.kind, x.transactionId])).toEqual([
       ['double', b.id],
       ['firstLarge', a.id],
-      ['firstLarge', b.id],
       ['firstLarge', c.id],
     ]);
+  });
+
+  it('computes the median of unsorted odd and even histories', () => {
+    const run = (amounts: number[], amount: number) =>
+      chargeAlerts([...hist(amounts), tx({ month: 6, amount, description: 'Mercado Alfa' })], 2026, 6).filter((x) => x.kind === 'spike');
+    expect(run([10, 90, 20], 50)).toMatchObject([{ usual: 20 }]);
+    expect(run([10, 90, 20], 49)).toEqual([]);
+    expect(run([10, 90, 20, 30], 62.5)).toMatchObject([{ usual: 25 }]);
+    expect(run([10, 90, 20, 30], 62)).toEqual([]);
+  });
+
+  it('a new merchant charged twice gets the double and one firstLarge, on the earliest', () => {
+    const a = tx({ month: 5, amount: 300, description: 'Loja Nova', date: '2026-05-10' });
+    const b = tx({ month: 5, amount: 300, description: 'Loja Nova', date: '2026-05-11' });
+    expect(chargeAlerts([b, a], 2026, 5).map((x) => [x.kind, x.transactionId])).toEqual([
+      ['double', b.id],
+      ['firstLarge', a.id],
+    ]);
+  });
+
+  it('chains a triple into two doubles', () => {
+    const [a, b, c] = ['10', '11', '12'].map((d) => tx({ id: `tri-${d}`, month: 5, amount: 40, description: 'Cafe Sol', date: `2026-05-${d}` }));
+    const r = chargeAlerts([c!, a!, b!], 2026, 5);
+    expect(r.map((x) => [x.transactionId, x.otherId])).toEqual([[b!.id, a!.id], [c!.id, b!.id]]);
+  });
+
+  it('breaks same-date ties by id', () => {
+    const a = tx({ id: 'a1', month: 5, amount: 40, description: 'Cafe Sol', date: '2026-05-10' });
+    const b = tx({ id: 'b1', month: 5, amount: 40, description: 'Cafe Sol', date: '2026-05-10' });
+    expect(chargeAlerts([b, a], 2026, 5)).toEqual([{ kind: 'double', transactionId: 'b1', otherId: 'a1', amount: 40, label: 'Cafe Sol' }]);
+  });
+
+  it('firstLarge window inner edge: seen exactly 12 months before is not new', () => {
+    const old = tx({ year: 2025, month: 5, amount: 20, description: 'Loja Nova' });
+    expect(chargeAlerts([old, tx({ month: 5, amount: 300, description: 'Loja Nova' })], 2026, 5)).toEqual([]);
   });
 });
