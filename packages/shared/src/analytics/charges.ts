@@ -34,8 +34,11 @@ function median(values: number[]): number {
 
 const dayNumber = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86_400_000;
 
+/** By date (undated after dated), then id. */
 function chronological(a: Transaction, b: Transaction): number {
-  if (a.date! !== b.date!) return a.date! < b.date! ? -1 : 1;
+  const da = a.date ?? '\uffff';
+  const db = b.date ?? '\uffff';
+  if (da !== db) return da < db ? -1 : 1;
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
@@ -73,7 +76,7 @@ export function chargeAlerts(txs: Transaction[], year: number, month: number): C
     const earlier = list.filter((t) => monthKey(t.year, t.month) < selected);
     const usual = earlier.length >= T.spikeMinHistory ? median(earlier.map((t) => t.amount)) : null;
     const seenLately = earlier.some((t) => monthKey(t.year, t.month) >= selected - T.firstLargeLookbackMonths);
-    const earliest = [...inMonth].sort((a, b) => (a.date ?? '') < (b.date ?? '') ? -1 : (a.date ?? '') > (b.date ?? '') ? 1 : a.id < b.id ? -1 : 1)[0]!;
+    const earliest = inMonth.filter((t) => t.amount >= T.firstLargeMin).sort(chronological)[0];
     for (const t of inMonth) {
       if (usual !== null && t.amount >= usual * T.spikeRatio - 1e-9 && t.amount >= usual + T.spikeMinDelta - 1e-9) {
         out.push({ kind: 'spike', transactionId: t.id, amount: t.amount, usual, label: t.description });

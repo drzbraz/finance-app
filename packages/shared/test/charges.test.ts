@@ -123,4 +123,16 @@ describe('chargeAlerts', () => {
     const old = tx({ year: 2025, month: 5, amount: 20, description: 'Loja Nova' });
     expect(chargeAlerts([old, tx({ month: 5, amount: 300, description: 'Loja Nova' })], 2026, 5)).toEqual([]);
   });
+
+  it('firstLarge goes to the earliest qualifying charge of a new key', () => {
+    const small = tx({ month: 5, amount: 20, description: 'Loja Nova', date: '2026-05-03' });
+    const big = tx({ month: 5, amount: 300, description: 'Loja Nova', date: '2026-05-10' });
+    expect(chargeAlerts([small, big], 2026, 5).map((x) => [x.kind, x.transactionId])).toEqual([['firstLarge', big.id]]);
+  });
+
+  it('an undated charge does not outrank a dated one for firstLarge', () => {
+    const undated = tx({ id: 'a0', month: 5, amount: 300, description: 'Loja Nova' });
+    const dated = tx({ id: 'z9', month: 5, amount: 300, description: 'Loja Nova', date: '2026-05-10' });
+    expect(chargeAlerts([undated, dated], 2026, 5).map((x) => x.transactionId)).toEqual(['z9']);
+  });
 });
