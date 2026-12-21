@@ -1,0 +1,28 @@
+{
+  "name": "@finance/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Stdio MCP server that exposes the finance app's tools to Claude Desktop and Claude Code.",
+  "type": "module",
+  "bin": {
+    "financas-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/shebang.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && vitest run --coverage"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.0",
+    "@vitest/coverage-v8": "2.1.8",
+    "typescript": "6.0.3",
+    "vitest": "2.1.8"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3"
+  }
+}

@@ -13,6 +13,7 @@ import { SeedModule } from './seed/seed.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { SpreadsheetsModule } from './spreadsheets/spreadsheets.module.js';
 import { StatementsModule } from './statements/statements.module.js';
+import { ToolsModule } from './tools/tools.module.js';
 import { TransactionsModule } from './transactions/transactions.module.js';
 import { WatchesModule } from './watches/watches.module.js';
 import { YearsModule } from './years/years.module.js';
@@ -35,6 +36,7 @@ import { YearsModule } from './years/years.module.js';
     SpreadsheetsModule,
     StatementsModule,
     BackupModule,
+    ToolsModule,
   ],
 })
 export class AppModule {}

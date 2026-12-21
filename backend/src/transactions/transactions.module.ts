@@ -9,6 +9,6 @@ import { TransactionsService } from './transactions.service.js';
   imports: [MongooseModule.forFeature([{ name: TransactionRecord.name, schema: TransactionSchema }])],
   controllers: [TransactionsController],
   providers: [TransactionsRepository, TransactionsService],
-  exports: [TransactionsRepository],
+  exports: [TransactionsRepository, TransactionsService],
 })
 export class TransactionsModule {}
