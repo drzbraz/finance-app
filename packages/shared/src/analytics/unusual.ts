@@ -17,6 +17,32 @@ const isFlexible = (t: Transaction) => t.type === 'variable' || t.type === 'addi
 const key = (year: number, month: number) => year * 12 + month - 1;
 
 /**
+ * Day-to-day (variable + additional) spending per category in the month, and in the up to
+ * `history` months before it that have any (across the year boundary); null with no such months.
+ */
+export function flexibleHistory(
+  txs: Transaction[],
+  year: number,
+  month: number,
+  history = 3,
+): { spentBy: Map<string, number>; pastBy: Map<string, number>; months: number } | null {
+  const target = key(year, month);
+  const flexible = txs.filter(isFlexible);
+  const logged = [...new Set(flexible.map((t) => key(t.year, t.month)).filter((k) => k < target))].sort((a, b) => b - a).slice(0, history);
+  if (!logged.length) return null;
+
+  const spentBy = new Map<string, number>();
+  const pastBy = new Map<string, number>();
+  for (const t of flexible) {
+    const k = key(t.year, t.month);
+    const category = t.category || 'Outros';
+    if (k === target) spentBy.set(category, (spentBy.get(category) ?? 0) + t.amount);
+    else if (logged.includes(k)) pastBy.set(category, (pastBy.get(category) ?? 0) + t.amount);
+  }
+  return { spentBy, pastBy, months: logged.length };
+}
+
+/**
  * "Fora do normal": day-to-day categories (variable + additional) spending clearly more than
  * usual. The usual month is the average of up to `history` months before, across the year
  * boundary (pass both years' entries), counting only months where anything flexible was logged.
@@ -32,21 +58,9 @@ export function unusualCategories(
   month: number,
   { history = 3, ratio = 1.3, minDelta = 20 } = {},
 ): Unusual[] {
-  const target = key(year, month);
-  const flexible = txs.filter(isFlexible);
-  const logged = [...new Set(flexible.map((t) => key(t.year, t.month)).filter((k) => k < target))].sort((a, b) => b - a).slice(0, history);
-  if (!logged.length) return [];
-
-  const spentBy = new Map<string, number>();
-  const pastBy = new Map<string, number>();
-  for (const t of flexible) {
-    const k = key(t.year, t.month);
-    const category = t.category || 'Outros';
-    if (k === target) spentBy.set(category, (spentBy.get(category) ?? 0) + t.amount);
-    else if (logged.includes(k)) pastBy.set(category, (pastBy.get(category) ?? 0) + t.amount);
-  }
-
-  const months = logged.length;
+  const h = flexibleHistory(txs, year, month, history);
+  if (!h) return [];
+  const { spentBy, pastBy, months } = h;
   const out: Unusual[] = [];
   for (const [category, total] of spentBy) {
     const spent = round2(total);

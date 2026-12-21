@@ -6,6 +6,7 @@ Versions follow [semver](https://semver.org). Released with `npm run release -- 
 
 - Início, Contas, Transações and Orçamentos show what Pierre detects: double and unusual charges, subscriptions (price rises, duplicates, "Transformar em conta") and trends.
 - Início opens with a one-line answer to "Am I doing okay?" (Tudo certo / Atenção / Cuidado) with the reasons; clicking it scrolls to the cards.
+- New Relatório page (sidebar, printable): month totals against the savings target, biggest changes against the usual month, bills paid and missed, what is still to receive, subscriptions per year, goals and next month's outlook. Início offers it once a month: "O relatório de <mês> está pronto".
 
 ## 1.0.0 (2026-10-22)
 

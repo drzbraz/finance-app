@@ -9,7 +9,9 @@ import { EmptyState, PaidCheck, ProgressBar } from '../components/ui';
 import { useBudgets, useGoals, useSettings, useStoredRecurring, useSubscriptions, useToday, useYearTransactions } from '../hooks';
 import type { ChartColors } from '../theme';
 import { brl, eur, MONTH_LABELS, MONTH_NAMES, pct } from '../util';
-import { saveTransactions } from '../api/repo';
+import { keys } from '../api/keys';
+import { useQuery } from '../api/store';
+import { fetchSettings, saveSettings, saveTransactions } from '../api/repo';
 import { FreeBreakdown, Kpi, Section } from '../components/home/parts';
 import Receivables from '../components/Receivables';
 import TransactionSheet from '../components/TransactionSheet';
@@ -25,6 +27,8 @@ interface Props {
   onImport: () => void;
   /** Opens Transações on one category of the month. */
   onCategory?: (category: string) => void;
+  /** Opens Relatório on a month. */
+  onReport?: (year: number, month: number) => void;
 }
 
 const TONE: Record<InsightTone, string> = {
@@ -47,7 +51,7 @@ function cardAction(c: DetectionCard, open: (id: string) => void, onPage: (p: Pa
   return undefined;
 }
 
-export default function Home({ year, month, colors, onPage, onAdd, onImport, onCategory }: Props) {
+export default function Home({ year, month, colors, onPage, onAdd, onImport, onCategory, onReport }: Props) {
   const txs = useYearTransactions(year);
   // January compares with the end of last year.
   const lastYear = useYearTransactions(year - 1);
@@ -56,7 +60,10 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
   const todayYear = today.getFullYear();
   const todayTxs = useYearTransactions(todayYear);
   const todayNextYear = useYearTransactions(todayYear + 1);
+  const todayLastYear = useYearTransactions(todayYear - 1);
   const settings = useSettings();
+  // Without the stored settings the banner could flash for a report already dealt with.
+  const settingsLoaded = useQuery(keys.settings, fetchSettings) !== undefined;
   const budgets = useBudgets();
   const goals = useGoals();
   const stored = useStoredRecurring();
@@ -104,6 +111,15 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
   const monthSaldo = bal[month - 1] - receivableTotal(txs, month);
   const recent = [...txs].sort((a, b) => (b.updatedAt ?? b.date ?? '').localeCompare(a.updatedAt ?? a.date ?? '')).slice(0, 5);
 
+  // "O relatório de <mês> está pronto": once per month, when the month before today has entries.
+  const thisMonthKey = `${todayYear}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+  const reportYear = today.getMonth() === 0 ? todayYear - 1 : todayYear;
+  const reportMonth = today.getMonth() === 0 ? 12 : today.getMonth();
+  const reportReady =
+    settingsLoaded &&
+    settings.lastReportSeen !== thisMonthKey &&
+    [...todayLastYear, ...todayTxs].some((x) => x.year === reportYear && x.month === reportMonth);
+
   if (txs.length === 0) {
     return (
       <EmptyState
@@ -134,6 +150,30 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
 
   return (
     <div className="space-y-4">
+      <button
+        className={`w-full rounded-2xl border px-4 py-3 text-left text-sm font-medium ${HEALTH_TONE[health.level]}`}
+        onClick={() => cardsRef.current?.scrollIntoView({ behavior: 'smooth' })}
+      >
+        {healthText(health)}
+      </button>
+
+      {reportReady && (
+        <section aria-label="Relatório pronto" className="animate-in flex flex-wrap items-center gap-3 rounded-2xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm">
+          <span aria-hidden>📄</span>
+          <span className="flex-1 font-medium">O relatório de {MONTH_NAMES[reportMonth - 1]} está pronto</span>
+          <button
+            className="btn-primary"
+            onClick={() => {
+              void saveSettings({ lastReportSeen: thisMonthKey });
+              onReport?.(reportYear, reportMonth);
+            }}
+          >
+            Abrir
+          </button>
+          <button className="btn-ghost px-2 py-1" aria-label="Fechar aviso do relatório" onClick={() => void saveSettings({ lastReportSeen: thisMonthKey })}>✕</button>
+        </section>
+      )}
+
       <div>
         <h1 className="text-2xl font-bold tracking-tight">{MONTH_NAMES[month - 1]} {year}</h1>
         <p className="text-sm text-ink-2">{forecast.isForecast ? 'Mês em andamento: previsões com base no seu ritmo.' : 'Resumo do mês.'}</p>
@@ -198,13 +238,6 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
           <Receivables txs={txs} month={month} limit={4} onMore={() => onPage('bills')} />
         </Section>
       )}
-
-      <button
-        className={`w-full rounded-2xl border px-4 py-3 text-left text-sm font-medium ${HEALTH_TONE[health.level]}`}
-        onClick={() => cardsRef.current?.scrollIntoView({ behavior: 'smooth' })}
-      >
-        {healthText(health)}
-      </button>
 
       <div ref={cardsRef}>
       {cards.length > 0 && (

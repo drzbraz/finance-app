@@ -11,6 +11,7 @@ export * from './health.js';
 export * from './insights.js';
 export * from './metrics.js';
 export * from './receivables.js';
+export * from './report.js';
 export * from './subscriptions.js';
 export * from './trends.js';
 export * from './unusual.js';

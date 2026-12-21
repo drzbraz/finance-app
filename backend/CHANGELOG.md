@@ -5,6 +5,7 @@ Versions follow [semver](https://semver.org). Released with `npm run release -- 
 ## Unreleased
 
 - `POST /api/recurring/from-subscription` turns a detected subscription into a fixed bill and its entries into payments; statement review types a line as fixed when it matches an active fixed bill.
+- Settings accept `lastReportSeen` (`YYYY-MM`), the month whose "report ready" banner was last handled.
 
 ## 1.0.0 (2026-10-22)
 

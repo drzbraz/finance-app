@@ -21,7 +21,7 @@ export function reasonText(r: HealthReason): string {
     case 'priceRise':
       return plural(r.count, 'assinatura subiu de preço', 'assinaturas subiram de preço');
     case 'aheadOfUsual':
-      return `${eur.format(r.amount)} abaixo de um mês normal`;
+      return `gastou ${eur.format(r.amount)} a menos que o normal`;
     case 'billsOnTrack':
       return 'contas em dia';
   }

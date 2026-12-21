@@ -74,6 +74,8 @@ export interface Settings {
   theme: ThemePref;
   /** year -> ISO time of the last xlsx export */
   lastExportAt: Record<number, string>;
+  /** "YYYY-MM" of the month in which the "report ready" banner was last dealt with. */
+  lastReportSeen?: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {

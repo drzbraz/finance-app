@@ -158,7 +158,9 @@ describe('Início', () => {
 
     it('shows "Atenção: 1 cobrança suspeita" and scrolls to the cards when clicked', async () => {
       const scroll = vi.fn();
-      Element.prototype.scrollIntoView = scroll;
+      // jsdom has no scrollIntoView; define it for this test only.
+      Object.defineProperty(Element.prototype, 'scrollIntoView', { value: scroll, configurable: true, writable: true });
+      onTestFinished(() => { delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView; });
       await seed({ txs: [...OK, padaria('p1', '2026-10-05'), padaria('p2', '2026-10-06')], recurring: [RENT] });
       const { user } = show();
       const line = await screen.findByRole('button', { name: 'Atenção: 1 cobrança suspeita' });
