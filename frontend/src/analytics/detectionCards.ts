@@ -1,13 +1,13 @@
-import type { CategoryTrend, ChargeAlert, ChargeAlertKind, Insight, Subscription } from '@finance/shared';
+import type { CategoryTrend, ChargeAlert, ChargeAlertKind, Insight, Subscription, WatchHit } from '@finance/shared';
 import { eur, MONTH_NAMES } from '../util';
 
 /** An Início card for something the detections found; `transactionId` opens that entry, `page` navigates. */
-export type DetectionCard = Insight & { transactionId?: string; page?: 'bills' };
+export type DetectionCard = Insight & { transactionId?: string; page?: 'bills' | 'transactions' };
 
 /** Início shows at most this many detection cards, highest weight first. */
 export const MAX_DETECTION_CARDS = 4;
 
-export const WEIGHTS = { double: 90, spike: 80, willExceed: 75, subscription: 70, firstLarge: 60, newSubscription: 50, rising: 40 } as const;
+export const WEIGHTS = { watch: 85, double: 90, spike: 80, willExceed: 75, subscription: 70, firstLarge: 60, newSubscription: 50, rising: 40 } as const;
 
 /** Names the kind of a charge alert (the ⚠ marker in Transações). */
 export const ALERT_LABEL: Record<ChargeAlertKind, string> = {
@@ -71,7 +71,29 @@ export function detectionCards(input: { alerts: ChargeAlert[]; subscriptions: Su
   return cards.sort((a, b) => b.weight - a.weight).slice(0, MAX_DETECTION_CARDS);
 }
 
-/** The plain insights (their own top 4) and the detection cards, together by weight, at most 6. */
-export function mergeCards(plain: Insight[], detections: DetectionCard[]): DetectionCard[] {
-  return [...plain.slice(0, 4), ...detections.slice(0, MAX_DETECTION_CARDS)].sort((a, b) => b.weight - a.weight).slice(0, 6);
+const PERIOD_LABEL = { week: 'esta semana', month: 'este mês', year: 'este ano' } as const;
+
+/** One Início card per triggered watch; a single entry opens itself, otherwise Transações. */
+export function watchCards(hits: WatchHit[]): DetectionCard[] {
+  return hits.map((h): DetectionCard => {
+    const { watch } = h;
+    const when = PERIOD_LABEL[watch.period];
+    const n = h.transactionIds.length;
+    const detail =
+      watch.condition.kind === 'over' ? `${eur.format(h.spent)} de ${eur.format(h.limit ?? watch.condition.amount)} ${when}`
+      : watch.condition.kind === 'aboveUsual' ? `${eur.format(h.spent)} acima do normal (normal ${eur.format(h.usual ?? 0)})`
+      : `${n} ${n === 1 ? 'cobrança' : 'cobranças'} ${when}`;
+    const base = { id: `watch-${watch.id}`, tone: 'warning' as const, icon: '👁️', weight: WEIGHTS.watch, title: `Vigia: ${watch.name}`, detail };
+    return n === 1 ? { ...base, transactionId: h.transactionIds[0] } : { ...base, page: 'transactions' };
+  });
+}
+
+/**
+ * The plain insights (their own top 4) and the detection cards (top 4), together by weight, at most 6.
+ * Watch cards are the user's own rules: no detection cap, and they keep their place in the total.
+ */
+export function mergeCards(plain: Insight[], detections: DetectionCard[], watches: DetectionCard[] = []): DetectionCard[] {
+  const kept = watches.slice(0, 6);
+  const others = [...plain.slice(0, 4), ...detections.slice(0, MAX_DETECTION_CARDS)].sort((a, b) => b.weight - a.weight).slice(0, 6 - kept.length);
+  return [...others, ...kept].sort((a, b) => b.weight - a.weight);
 }

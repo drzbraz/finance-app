@@ -5,6 +5,7 @@ import {
   type Budget,
   type CategoryRule,
   type Goal,
+  type Watch,
   type ImportPreview,
   type ImportSummary,
   type RecurringItem,
@@ -31,6 +32,7 @@ export const fetchRules = () => request<CategoryRule[]>('GET', '/rules');
 export const fetchSettings = () => request<Settings>('GET', '/settings');
 export const fetchBudgets = () => request<Budget[]>('GET', '/budgets');
 export const fetchGoals = () => request<Goal[]>('GET', '/goals');
+export const fetchWatches = () => request<Watch[]>('GET', '/watches');
 export const fetchRecurring = () => request<RecurringItem[]>('GET', '/recurring');
 
 // ---- transactions ----
@@ -117,6 +119,16 @@ export async function deleteBudgets(categories: string[]): Promise<void> {
 export async function saveGoal(goal: Goal): Promise<void> {
   await request('PUT', `/goals/${encode(goal.id)}`, goal);
   await invalidate(keys.goals);
+}
+
+export async function saveWatch(watch: Watch): Promise<void> {
+  await request('PUT', `/watches/${encode(watch.id)}`, watch);
+  await invalidate(keys.watches);
+}
+
+export async function deleteWatch(id: string): Promise<void> {
+  await request('DELETE', `/watches/${encode(id)}`);
+  await invalidate(keys.watches);
 }
 
 export async function deleteGoal(id: string): Promise<void> {

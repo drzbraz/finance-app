@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, findSubscriptions, mergeRecurring, type Budget, type CategoryRule, type Goal, type RecurringItem, type Settings, type Subscription, type Transaction } from '@finance/shared';
+import { DEFAULT_SETTINGS, findSubscriptions, mergeRecurring, type Budget, type CategoryRule, type Goal, type RecurringItem, type Settings, type Subscription, type Transaction, type Watch } from '@finance/shared';
 import { useEffect, useMemo, useState } from 'react';
 import { keys } from './api/keys';
 import {
@@ -8,6 +8,7 @@ import {
   fetchRules,
   fetchSettings,
   fetchTransactions,
+  fetchWatches,
   fetchYears,
 } from './api/repo';
 import { useQuery } from './api/store';
@@ -43,6 +44,10 @@ export function useBudgets(): Budget[] {
 
 export function useGoals(): Goal[] {
   return useQuery(keys.goals, fetchGoals) ?? NONE;
+}
+
+export function useWatches(): Watch[] {
+  return useQuery(keys.watches, fetchWatches) ?? NONE;
 }
 
 export function useStoredRecurring(): RecurringItem[] {

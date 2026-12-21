@@ -22,6 +22,7 @@ import {
   type RecurringItem,
   type Settings,
   type Transaction,
+  type Watch,
 } from '@finance/shared';
 import { writeLedgerOnly, writeWorkbook } from '../../../backend/src/spreadsheets/domain/export/write-workbook';
 import { parseWorkbook, SHEET_NAME } from '../../../backend/src/spreadsheets/domain/parser/parse-workbook';
@@ -87,6 +88,7 @@ export const db = {
   budgets: new Table<Budget>('category'),
   goals: new Table<Goal>('id'),
   recurring: new Table<RecurringItem>('key'),
+  watches: new Table<Watch>('id'),
   workbooks: new Table<StoredWorkbook>('year'),
 };
 
@@ -314,6 +316,7 @@ async function route(method: string, path: string, query: URLSearchParams, body:
       body.categories.forEach((x: string) => db.budgets.rows.delete(x));
       return ok();
     case 'GET goals': return ok(db.goals.all());
+    case 'GET watches': return ok(db.watches.all());
     case 'GET recurring': return ok(db.recurring.all());
     case 'POST recurring/update': {
       const { previous, next, renamed } = body as { previous: RecurringItem | null; next: RecurringItem; renamed: Transaction[] };
@@ -365,6 +368,10 @@ async function route(method: string, path: string, query: URLSearchParams, body:
       return ok();
     case 'PUT goals/:': db.goals.rows.set(b, body); return ok();
     case 'DELETE goals/:': db.goals.rows.delete(b); return ok();
+    case 'PUT watches/:': db.watches.rows.set(b, { ...body, createdAt: db.watches.rows.get(b)?.createdAt ?? now() }); return ok();
+    case 'DELETE watches/:':
+      if (!db.watches.rows.delete(b)) throw new HttpError(404, `Watch ${b} not found`);
+      return ok();
     case 'PUT recurring/:': db.recurring.rows.set(b, body); return ok();
     case 'DELETE recurring/:': {
       const item = db.recurring.rows.get(b);

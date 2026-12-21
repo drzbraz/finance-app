@@ -1,12 +1,12 @@
-import { TYPE_LABELS, cumulative, saldo, totalsByType, mergeRecurring, upcomingBills, budgetStatus, monthPace, moneyFlow, freeToSpend, goalStatus, chargeAlerts, forecastMonth, insights, monthHealth, trends, type InsightTone, byCategory, savingsRate, savingsRateYTD, topExpenses, pendingReceivables, receivableTotal, unusualCategories } from '@finance/shared';
+import { TYPE_LABELS, cumulative, saldo, totalsByType, mergeRecurring, upcomingBills, budgetStatus, monthPace, moneyFlow, freeToSpend, goalStatus, chargeAlerts, forecastMonth, insights, monthHealth, trends, evaluateWatches, type InsightTone, byCategory, savingsRate, savingsRateYTD, topExpenses, pendingReceivables, receivableTotal, unusualCategories } from '@finance/shared';
 import { useMemo, useRef, useState } from 'react';
 import { healthText } from '../analytics/healthLine';
-import { detectionCards, mergeCards, type DetectionCard } from '../analytics/detectionCards';
+import { detectionCards, mergeCards, watchCards, type DetectionCard } from '../analytics/detectionCards';
 import { categoryIcon } from '../categories';
 import { CategoryBars, CumulativeChart, MoneyFlowChart, PaceChart, SavingsRateChart, SpendStackChart, type MonthRow } from '../components/charts';
 import type { PageId } from '../components/layout/nav';
 import { EmptyState, PaidCheck, ProgressBar } from '../components/ui';
-import { useBudgets, useGoals, useSettings, useStoredRecurring, useSubscriptions, useToday, useYearTransactions } from '../hooks';
+import { useBudgets, useGoals, useSettings, useStoredRecurring, useSubscriptions, useToday, useWatches, useYearTransactions } from '../hooks';
 import type { ChartColors } from '../theme';
 import { brl, eur, MONTH_LABELS, MONTH_NAMES, pct } from '../util';
 import { keys } from '../api/keys';
@@ -66,6 +66,7 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
   const settingsLoaded = useQuery(keys.settings, fetchSettings) !== undefined;
   const budgets = useBudgets();
   const goals = useGoals();
+  const watches = useWatches();
   const stored = useStoredRecurring();
   const [catScope, setCatScope] = useState<'month' | 'year'>('month');
   const [showFree, setShowFree] = useState(false);
@@ -79,14 +80,17 @@ export default function Home({ year, month, colors, onPage, onAdd, onImport, onC
   const withLastYear = useMemo(() => [...lastYear, ...txs], [lastYear, txs]);
   const forecast = forecastMonth(withLastYear, recurring, year, month, today);
   const free = freeToSpend(txs, recurring, budgets, year, month, today);
+  const isTodayMonth = year === todayYear && month === today.getMonth() + 1;
   const cards = mergeCards(
     insights({ txs, budgets, recurring, settings, year, month, today }),
     detectionCards({
       alerts: chargeAlerts(withLastYear, year, month),
       // Subscriptions are about now: only on today's month (Contas always shows them).
-      subscriptions: year === today.getFullYear() && month === today.getMonth() + 1 ? subscriptions.items : [],
+      subscriptions: isTodayMonth ? subscriptions.items : [],
       trends: trends(withLastYear, budgets, year, month, today),
     }),
+    // Watches are about now (like subscriptions): only on today's month, over today's year.
+    isTodayMonth ? watchCards(evaluateWatches(watches, [...todayLastYear, ...todayTxs], today)) : [],
   );
   const health = monthHealth({ txs, prevYearTxs: lastYear, budgets, recurring, settings, year, month, today });
   const openedTx = opened ? withLastYear.find((t) => t.id === opened) : undefined;
