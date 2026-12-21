@@ -130,6 +130,17 @@ export interface Goal {
   createdAt: string;
 }
 
+/** A user-made rule ("Vigia") that Pierre checks against the entries of the current period. */
+export interface Watch {
+  id: string;
+  name: string;
+  target: { kind: 'category' | 'tag' | 'text'; value: string };
+  period: 'week' | 'month' | 'year';
+  condition: { kind: 'over'; amount: number } | { kind: 'aboveUsual'; ratio: number } | { kind: 'anyCharge' };
+  active: boolean;
+  createdAt: string;
+}
+
 export type WarningKind =
   | 'no-description'
   | 'text-number'

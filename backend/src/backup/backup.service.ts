@@ -10,6 +10,7 @@ import { RulesRepository } from '../rules/rules.repository.js';
 import { SettingsRepository } from '../settings/settings.repository.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { TransactionsRepository } from '../transactions/transactions.repository.js';
+import { WatchesRepository } from '../watches/watches.repository.js';
 import { WorkbooksRepository } from '../workbooks/workbooks.repository.js';
 
 /** A backup as received: settings saved by older versions may lack newer fields. */
@@ -26,13 +27,14 @@ export class BackupService {
     private readonly budgets: BudgetsRepository,
     private readonly goals: GoalsRepository,
     private readonly recurring: RecurringRepository,
+    private readonly watches: WatchesRepository,
     private readonly unitOfWork: UnitOfWork,
     private readonly clock: Clock,
   ) {}
 
   /** Everything the app stores, spreadsheets included (base64). */
   async export(): Promise<Backup> {
-    const [transactions, rules, settings, workbooks, budgets, goals, recurring] = await Promise.all([
+    const [transactions, rules, settings, workbooks, budgets, goals, recurring, watches] = await Promise.all([
       this.transactions.findAll(),
       this.rules.findAll(),
       this.settings.get(),
@@ -40,6 +42,7 @@ export class BackupService {
       this.budgets.findAll(),
       this.goals.findAll(),
       this.recurring.findAll(),
+      this.watches.findAll(),
     ]);
     return {
       app: BACKUP_APP,
@@ -52,10 +55,11 @@ export class BackupService {
       budgets,
       goals,
       recurring,
+      watches,
     };
   }
 
-  /** Replaces all data with the backup's. A version 1 backup has no goals: its META becomes the Patrimônio goal. */
+  /** Replaces all data with the backup's. A version 1 backup has no goals: its META becomes the Patrimônio goal. Versions 1 and 2 have no watches. */
   restore(backup: IncomingBackup): Promise<void> {
     const settings: Settings = { ...DEFAULT_SETTINGS, ...backup.settings, id: 'settings' };
     return this.unitOfWork.run(async () => {
@@ -69,6 +73,7 @@ export class BackupService {
       await this.budgets.saveMany(backup.budgets ?? []);
       await this.recurring.saveMany(backup.recurring ?? []);
       await this.goals.saveMany(backup.goals ?? this.goalsFromSettings(settings));
+      await this.watches.saveMany(backup.watches ?? []);
     });
   }
 
@@ -77,7 +82,7 @@ export class BackupService {
   }
 
   private async clearAll(): Promise<void> {
-    const repositories = [this.transactions, this.rules, this.settingsRepository, this.workbooks, this.budgets, this.goals, this.recurring];
+    const repositories = [this.transactions, this.rules, this.settingsRepository, this.workbooks, this.budgets, this.goals, this.recurring, this.watches];
     for (const repository of repositories) await repository.deleteAll();
   }
 }

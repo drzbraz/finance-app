@@ -229,7 +229,7 @@ function exportBackup(): Backup {
 }
 
 function restoreBackup(b: Backup): void {
-  if (b?.app !== BACKUP_APP || (b.version !== 1 && b.version !== 2)) throw new HttpError(400, 'Invalid backup');
+  if (b?.app !== BACKUP_APP || ![1, 2, 3].includes(b.version)) throw new HttpError(400, 'Invalid backup');
   Object.values(db).forEach((t) => t.clear());
   b.transactions.forEach((t) => db.transactions.rows.set(t.id, t));
   b.rules.forEach((r) => db.rules.rows.set(r.id, r));

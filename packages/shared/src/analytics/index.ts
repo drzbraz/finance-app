@@ -15,4 +15,5 @@ export * from './report.js';
 export * from './subscriptions.js';
 export * from './trends.js';
 export * from './unusual.js';
+export * from './watches.js';
 export * from './yoy.js';

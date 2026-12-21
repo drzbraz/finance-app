@@ -1,4 +1,4 @@
-import type { Budget, CategoryRule, Goal, ImportResult, RecurringItem, Settings, Transaction } from './types.js';
+import type { Budget, CategoryRule, Goal, ImportResult, RecurringItem, Settings, Transaction, Watch } from './types.js';
 
 /** The contract between the frontend and the backend's /api endpoints. */
 
@@ -16,7 +16,7 @@ export interface BackupWorkbook extends WorkbookInfo {
 /** The full JSON backup ("Backup completo"). Version 1 files predate budgets, goals and bills. */
 export interface Backup {
   app: 'finance-app';
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   exportedAt: string;
   transactions: Transaction[];
   rules: CategoryRule[];
@@ -25,10 +25,11 @@ export interface Backup {
   budgets?: Budget[];
   goals?: Goal[];
   recurring?: RecurringItem[];
+  watches?: Watch[];
 }
 
 export const BACKUP_APP = 'finance-app';
-export const BACKUP_VERSION = 2;
+export const BACKUP_VERSION = 3;
 
 /** What importing a spreadsheet would do, shown before the user confirms. */
 export interface ImportPreview {
