@@ -4,6 +4,8 @@ Versions follow [semver](https://semver.org). Released with `npm run release -- 
 
 ## Unreleased
 
+- `POST /api/recurring/from-subscription` turns a detected subscription into a fixed bill and its entries into payments; statement review types a line as fixed when it matches an active fixed bill.
+
 ## 1.0.0 (2026-10-22)
 
 - NestJS 12 + MongoDB 8 API under `/api`, with no login (local use only).

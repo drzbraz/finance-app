@@ -1,8 +1,10 @@
 import {
+  descriptionKey,
   findRule,
   normalize,
   TYPE_DEFAULT_CATEGORY,
   type CategoryRule,
+  type RecurringItem,
   type StatementDoubt,
   type StatementRow,
   type Transaction,
@@ -25,28 +27,35 @@ const SAME_ENTRY_DAYS = 7;
  *
  * `existing` = live entries of the statement's years; anything with the same amount in the
  * same month counts as already recorded (the sheet holds many purchases typed by hand), each
- * existing entry matching at most one line, the closest date first.
+ * existing entry matching at most one line, the closest date first. A spending line whose name
+ * is that of an active fixed bill in `recurring` is typed `fixed` and named after the bill.
  */
-export function reviewStatement(statement: ParsedStatement, rules: CategoryRule[], existing: Transaction[]): StatementRow[] {
+export function reviewStatement(statement: ParsedStatement, rules: CategoryRule[], existing: Transaction[], recurring: RecurringItem[]): StatementRow[] {
   const allRules = [...rules, ...MERCHANT_RULES];
   const ids = statementIds(statement.entries);
   const imported = new Set(existing.filter((t) => t.id.startsWith(STATEMENT_ID_PREFIX)).map((t) => t.id));
   const candidates = existing.filter((t) => !t.id.startsWith(STATEMENT_ID_PREFIX) && !t.deleted);
   const taken = new Set<string>();
+  const bills = new Map<string, string>();
+  for (const item of recurring) {
+    const key = descriptionKey(item.description);
+    if (key && item.type === 'fixed' && item.active && !item.removed && !bills.has(key)) bills.set(key, item.description);
+  }
 
   return statement.entries.map((entry, i) => {
     const movement = describeMovement(entry.raw, entry.direction);
     const own = isHolder(movement.counterparty, statement.holder);
     const type = typeOf(entry, movement, own);
     const rule = type === 'income' || type === 'investment' ? undefined : ruleFor(allRules, movement.description, entry.raw);
+    const billName = type === 'variable' ? bills.get(descriptionKey(movement.description)) : undefined;
     const transaction: Transaction = {
       id: ids[i],
       year: Number(entry.date.slice(0, 4)),
       month: Number(entry.date.slice(5, 7)),
       date: entry.date,
-      description: movement.description,
+      description: billName ?? movement.description,
       amount: entry.amount,
-      type,
+      type: billName ? 'fixed' : type,
       category: rule?.category ?? TYPE_DEFAULT_CATEGORY[type],
       categorySource: 'auto',
       tags: rule?.tags ?? [],

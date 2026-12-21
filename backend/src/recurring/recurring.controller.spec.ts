@@ -36,4 +36,10 @@ describe('RecurringController', () => {
     await controller.remove(rent.key);
     expect(service.remove).toHaveBeenCalledWith(rent.key);
   });
+
+  it('POST /recurring/from-subscription converts a subscription into a bill', async () => {
+    const body = { key: 'netflix', description: 'Netflix', expectedAmount: 15.99, transactionIds: ['a'] };
+    await controller.fromSubscription(body);
+    expect(service.fromSubscription).toHaveBeenCalledWith(body);
+  });
 });

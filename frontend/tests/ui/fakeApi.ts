@@ -268,7 +268,7 @@ async function previewStatement(body: unknown) {
     throw new HttpError(422, `Could not read the statement: ${(e as Error).message}`);
   }
   const years = new Set([statement.from, statement.to].map((d) => Number(d.slice(0, 4))));
-  const rows = reviewStatement(statement, db.rules.all(), db.transactions.all().filter((t) => years.has(t.year) && !t.deleted));
+  const rows = reviewStatement(statement, db.rules.all(), db.transactions.all().filter((t) => years.has(t.year) && !t.deleted), db.recurring.all());
   return { bank: statement.bank, fileName, from: statement.from, to: statement.to, rows };
 }
 

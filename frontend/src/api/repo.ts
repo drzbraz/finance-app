@@ -135,6 +135,21 @@ export async function updateRecurring(previous: RecurringItem | null, next: Recu
   await invalidate(keys.recurring, TRANSACTIONS);
 }
 
+/** What the server needs to turn a detected subscription into a fixed bill (see `POST /recurring/from-subscription`). */
+export interface SubscriptionBill {
+  key: string;
+  description: string;
+  expectedAmount: number;
+  dueDay?: number;
+  transactionIds: string[];
+}
+
+/** Creates the fixed bill and converts the listed entries into its payments, in one server transaction. */
+export async function createBillFromSubscription(input: SubscriptionBill): Promise<void> {
+  await request('POST', '/recurring/from-subscription', input);
+  await invalidate(keys.recurring, TRANSACTIONS);
+}
+
 /**
  * Removes a line from Contas; past transactions keep their history. Saved as a tombstone
  * (not DELETE) because most lines are derived from the entries and were never stored.
