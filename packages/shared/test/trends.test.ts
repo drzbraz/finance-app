@@ -48,6 +48,15 @@ describe('trends rising', () => {
     expect(r[0]).toMatchObject({ kind: 'rising', lastMonth: 173 });
   });
 
+  it('stops the streak at a break in the middle of the history', () => {
+    expect(trends(series('Delivery', [100, 120, 144, 100, 130, 160]), [], 2026, 6, today(8, 1))).toEqual([]);
+  });
+
+  it('counts a category-less variable entry under Outros', () => {
+    const r = trends(series('', [100, 120, 144, 173]), [], 2026, 4, today(6, 15));
+    expect(r[0]).toMatchObject({ category: 'Outros', kind: 'rising' });
+  });
+
   it('sorts rising by growth desc', () => {
     const txs = [...series('A', [100, 115, 132, 152]), ...series('B', [100, 130, 169, 220])];
     expect(trends(txs, [], 2026, 4, today(6, 15)).map((t) => t.category)).toEqual(['B', 'A']);
@@ -71,6 +80,17 @@ describe('trends willExceed', () => {
     // 15 days into a 30-day month, spent 60 of 100: pace 120 > 100
     const r = trends([cat('Lazer', 6, 60)], [{ category: 'Lazer', monthlyLimit: 100 }], 2026, 6, today(6, 15));
     expect(r).toEqual([{ category: 'Lazer', kind: 'willExceed', projected: 120, limit: 100, inMonths: 0 }]);
+  });
+
+  it('does not project the pace on the first days of the month from a small charge', () => {
+    expect(trends([cat('Lazer', 6, 4)], [{ category: 'Lazer', monthlyLimit: 100 }], 2026, 6, today(6, 1))).toEqual([]);
+    expect(trends([cat('Lazer', 6, 4)], [{ category: 'Lazer', monthlyLimit: 100 }], 2026, 6, today(6, 6))).toEqual([]);
+  });
+
+  it('projects the pace early in the month once half the limit is spent, or from day 7', () => {
+    const b = [{ category: 'Lazer', monthlyLimit: 100 }];
+    expect(trends([cat('Lazer', 6, 60)], b, 2026, 6, today(6, 1))).toHaveLength(1);
+    expect(trends([cat('Lazer', 6, 30)], b, 2026, 6, today(6, 7))).toHaveLength(1);
   });
 
   it('does not flag when on pace', () => {

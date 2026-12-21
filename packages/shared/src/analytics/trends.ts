@@ -26,6 +26,12 @@ const MIN_MONTH = 40;
 const MIN_STREAK = 3;
 const MIN_GROWTH = 0.1;
 const MAX_AHEAD = 6;
+/** The pace needs a few days of data: from this day of the month, or once half the limit is spent. */
+const PACE_FROM_DAY = 7;
+const PACE_FROM_SHARE = 0.5;
+
+interface Rising { category: string; growth: number; months: number; lastMonth: number }
+interface Exceed { category: string; projected: number; limit: number; inMonths: number }
 
 /**
  * Trends worth a heads-up. `rising`: a day-to-day category (variable + additional) whose monthly
@@ -51,7 +57,7 @@ export function trends(txs: Transaction[], budgets: Budget[], year: number, mont
     totals.set(c, byMonth);
   }
 
-  const rising: CategoryTrend[] = [];
+  const rising: Rising[] = [];
   for (const [category, byMonth] of totals) {
     const lastTotal = round2(byMonth.get(last) ?? 0);
     if (lastTotal < MIN_MONTH) continue;
@@ -65,34 +71,37 @@ export function trends(txs: Transaction[], budgets: Budget[], year: number, mont
     if (ratios.length < MIN_STREAK) continue;
     const growth = ratios.reduce((a, r) => a + r, 0) / ratios.length - 1;
     if (growth < MIN_GROWTH) continue;
-    rising.push({ category, kind: 'rising', growth, months: ratios.length, lastMonth: lastTotal });
+    rising.push({ category, growth, months: ratios.length, lastMonth: lastTotal });
   }
-  rising.sort((a, b) => (b.growth ?? 0) - (a.growth ?? 0));
+  rising.sort((a, b) => b.growth - a.growth);
 
-  const exceed: CategoryTrend[] = [];
+  const exceed: Exceed[] = [];
   const isCurrent = target === todayKey;
   const day = today.getDate();
   const status = budgetStatus(live.filter((t) => t.year === year), budgets, month);
   for (const s of status) {
     if (s.spent > s.limit) continue;
-    if (isCurrent) {
+    if (isCurrent && (day >= PACE_FROM_DAY || s.spent >= PACE_FROM_SHARE * s.limit)) {
       const projected = (s.spent / day) * daysInMonth(year, month);
       if (projected > s.limit) {
-        exceed.push({ category: s.category, kind: 'willExceed', projected: round2(projected), limit: s.limit, inMonths: 0 });
+        exceed.push({ category: s.category, projected: round2(projected), limit: s.limit, inMonths: 0 });
         continue;
       }
     }
     const r = rising.find((x) => x.category === s.category);
-    if (!r || (r.lastMonth ?? 0) > s.limit) continue;
+    if (!r || r.lastMonth > s.limit) continue;
     for (let n = 1; n <= MAX_AHEAD; n++) {
-      const projected = (r.lastMonth ?? 0) * (1 + (r.growth ?? 0)) ** n;
+      const projected = r.lastMonth * (1 + r.growth) ** n;
       if (projected > s.limit) {
-        exceed.push({ category: s.category, kind: 'willExceed', projected: round2(projected), limit: s.limit, inMonths: n });
+        exceed.push({ category: s.category, projected: round2(projected), limit: s.limit, inMonths: n });
         break;
       }
     }
   }
-  exceed.sort((a, b) => (a.inMonths ?? 0) - (b.inMonths ?? 0));
+  exceed.sort((a, b) => a.inMonths - b.inMonths);
 
-  return [...exceed, ...rising];
+  return [
+    ...exceed.map((e): CategoryTrend => ({ ...e, kind: 'willExceed' })),
+    ...rising.map((r): CategoryTrend => ({ ...r, kind: 'rising' })),
+  ];
 }
